@@ -1,0 +1,48 @@
+[package]
+name = "bias"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.90"
+description = "Rust server SDK for the Bias payments API"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/biaspay/bias"
+documentation = "https://docs.rs/bias"
+readme = "README.md"
+keywords = ["bias", "payments", "sdk", "api"]
+categories = ["api-bindings"]
+
+[features]
+default = ["rustls-tls"]
+rustls-tls = ["reqwest/rustls-tls"]
+native-tls = ["reqwest/native-tls"]
+blocking = ["reqwest/blocking"]
+# Expose chrono-free OffsetDateTime accessors for millisecond timestamps.
+time = ["dep:time"]
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "http2",
+    "charset",
+    "multipart",
+    "stream",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+bytes = "1"
+bon = "3"
+uuid = { version = "1", features = ["v4"] }
+futures = "0.3"
+async-stream = "0.3"
+tokio = { version = "1", features = ["time"] }
+time = { version = "0.3", features = ["serde-well-known"], optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6"
+insta = { version = "1", features = ["json", "redactions"] }
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
