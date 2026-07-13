@@ -328,7 +328,12 @@ impl Client {
     ) -> Result<crate::Paginator<T>, Error> {
         let path = substitute_path(spec.path, spec.path_params);
         let (query, _body) = split_params(spec.params, spec.query_keys)?;
-        Ok(crate::Paginator::new(self.clone(), spec.method, path, query))
+        Ok(crate::Paginator::new(
+            self.clone(),
+            spec.method,
+            path,
+            query,
+        ))
     }
 
     /// Fetch a page from a prebuilt path+query (used by the paginator to advance

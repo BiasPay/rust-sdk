@@ -4,7 +4,7 @@
 /// object when expansion is requested via the request's `expand` parameter.
 ///
 /// ```no_run
-/// # use bias::Expandable;
+/// # use biaspay::Expandable;
 /// # fn demo(customer: Expandable<String>) {
 /// match customer.as_object() {
 ///     Some(obj) => { /* expanded */ }
@@ -22,11 +22,11 @@ pub enum Expandable<T> {
 }
 
 impl<T> Expandable<T> {
-    /// The id of the referenced object (available whether or not it was expanded,
-    /// provided the expanded object exposes an `id`).
+    /// The id of the referenced object, if this field is unexpanded.
     ///
-    /// For the unexpanded case this is the id string directly. For the expanded
-    /// case, prefer [`Expandable::as_object`] and read the object's own id.
+    /// Returns `Some` only for the bare-id form. When the field was expanded,
+    /// this returns `None` — use [`Expandable::as_object`] and read the
+    /// object's own id instead.
     pub fn id(&self) -> Option<&str> {
         match self {
             Expandable::Id(id) => Some(id),

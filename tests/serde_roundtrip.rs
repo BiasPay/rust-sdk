@@ -1,7 +1,7 @@
 //! Serialization round-trips over generated models. These catch field-rename,
 //! optional/nullable, and enum codegen regressions without any network access.
 
-use bias::Customer;
+use biaspay::Customer;
 
 #[test]
 fn customer_deserializes_and_reserializes() {
@@ -57,6 +57,6 @@ fn unknown_metadata_and_extra_fields_are_tolerated() {
 #[test]
 fn millis_roundtrip_through_time() {
     let millis = 1_750_000_000_123i64;
-    let dt = bias::datetime_from_millis(millis).unwrap();
-    assert_eq!(bias::millis_from_datetime(dt), millis);
+    let dt = biaspay::datetime_from_millis(millis).unwrap();
+    assert_eq!(biaspay::millis_from_datetime(dt), millis);
 }

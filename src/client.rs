@@ -9,9 +9,9 @@ use std::time::Duration;
 /// configuration (a clone is a single atomic reference-count bump).
 ///
 /// ```no_run
-/// # async fn demo() -> bias::Result<()> {
-/// let client = bias::Client::new("sk_test_123");
-/// let customers = client.customers().list(bias::CustomerListParams::builder().build()).await?;
+/// # async fn demo() -> biaspay::Result<()> {
+/// let client = biaspay::Client::new("sk_test_123");
+/// let customers = client.customers().list(biaspay::CustomerListParams::builder().build()).await?;
 /// # let _ = customers;
 /// # Ok(())
 /// # }

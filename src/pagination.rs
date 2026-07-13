@@ -131,13 +131,11 @@ impl<T: DeserializeOwned + 'static> Paginator<T> {
     /// Stream individual items across all pages (the ergonomic default).
     pub fn items(self) -> impl futures::Stream<Item = Result<T, Error>> {
         use futures::StreamExt;
-        self.pages()
-            .flat_map(|page| match page {
-                Ok(p) => futures::stream::iter(
-                    p.items.into_iter().map(Ok).collect::<Vec<_>>(),
-                )
-                .left_stream(),
-                Err(e) => futures::stream::iter(vec![Err(e)]).right_stream(),
-            })
+        self.pages().flat_map(|page| match page {
+            Ok(p) => {
+                futures::stream::iter(p.items.into_iter().map(Ok).collect::<Vec<_>>()).left_stream()
+            }
+            Err(e) => futures::stream::iter(vec![Err(e)]).right_stream(),
+        })
     }
 }

@@ -1,6 +1,6 @@
 //! Integration tests against a mock HTTP server.
 
-use bias::{ApiErrorKind, Client, Error};
+use biaspay::{ApiErrorKind, Client, Error};
 use futures::StreamExt;
 use wiremock::matchers::{header, header_exists, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -105,7 +105,7 @@ async fn payment_error_carries_decline_code() {
 
     let err = client(&server)
         .payments()
-        .get("pay_1", bias::PaymentGetParams::builder().build())
+        .get("pay_1", biaspay::PaymentGetParams::builder().build())
         .await
         .unwrap_err();
     match err {
@@ -139,7 +139,11 @@ async fn idempotency_key_sent_on_post_only() {
     let c = client(&server);
     let created = c
         .customers()
-        .create(bias::CustomerCreateParams::builder().name("Acme").build())
+        .create(
+            biaspay::CustomerCreateParams::builder()
+                .name("Acme")
+                .build(),
+        )
         .await
         .unwrap();
     assert_eq!(created.id, "cus_new");
@@ -184,11 +188,7 @@ async fn list_stream_yields_events_and_skips_heartbeats() {
     let server = MockServer::start().await;
     // Newline-delimited JSON over text/plain, with leading and interleaved
     // whitespace-only heartbeat writes that must be skipped.
-    let body = format!(
-        " {}\n {}\n",
-        event_json("evt_1"),
-        event_json("evt_2"),
-    );
+    let body = format!(" {}\n {}\n", event_json("evt_1"), event_json("evt_2"),);
     Mock::given(method("GET"))
         .and(path("/v1/events"))
         .and(query_param("stream", "true"))
@@ -198,12 +198,9 @@ async fn list_stream_yields_events_and_skips_heartbeats() {
 
     let stream = client(&server)
         .events()
-        .list_stream(bias::EventListParams::builder().build())
+        .list_stream(biaspay::EventListParams::builder().build())
         .unwrap();
-    let ids: Vec<String> = stream
-        .map(|r| r.unwrap().id)
-        .collect::<Vec<_>>()
-        .await;
+    let ids: Vec<String> = stream.map(|r| r.unwrap().id).collect::<Vec<_>>().await;
     assert_eq!(ids, vec!["evt_1", "evt_2"]);
 }
 
@@ -222,7 +219,7 @@ async fn list_stream_surfaces_api_error() {
 
     let stream = client(&server)
         .events()
-        .list_stream(bias::EventListParams::builder().build())
+        .list_stream(biaspay::EventListParams::builder().build())
         .unwrap();
     let results: Vec<_> = stream.collect().await;
     assert_eq!(results.len(), 1);
@@ -262,7 +259,7 @@ async fn auto_pagination_follows_cursor() {
     let c = client(&server);
     let paginator = c
         .customers()
-        .list_paginate(bias::CustomerListParams::builder().limit(2).build())
+        .list_paginate(biaspay::CustomerListParams::builder().limit(2).build())
         .unwrap();
     let ids: Vec<String> = paginator
         .items()

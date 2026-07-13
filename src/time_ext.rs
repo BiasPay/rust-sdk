@@ -9,7 +9,7 @@ use time::OffsetDateTime;
 ///
 /// ```
 /// # #[cfg(feature = "time")] {
-/// let dt = bias::datetime_from_millis(1_750_000_000_000).unwrap();
+/// let dt = biaspay::datetime_from_millis(1_750_000_000_000).unwrap();
 /// assert_eq!(dt.year(), 2025);
 /// # }
 /// ```

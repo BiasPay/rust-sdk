@@ -6,7 +6,7 @@ The official Rust server SDK for the [Bias API](https://biaspay.com/docs/api-ref
 
 ```toml
 [dependencies]
-bias = "1"
+biaspay = "0.0.2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -14,13 +14,13 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 ```rust,no_run
 #[tokio::main]
-async fn main() -> bias::Result<()> {
-    let client = bias::Client::new(std::env::var("BIAS_API_KEY").unwrap());
+async fn main() -> biaspay::Result<()> {
+    let client = biaspay::Client::new(std::env::var("BIAS_API_KEY").unwrap());
 
     let customer = client
         .customers()
         .create(
-            bias::CustomerCreateParams::builder()
+            biaspay::CustomerCreateParams::builder()
                 .name("Acme, Inc.")
                 .email("billing@acme.example")
                 .build(),
@@ -32,12 +32,8 @@ async fn main() -> bias::Result<()> {
 }
 ```
 
-API errors surface as `Err(bias::Error::Api(_))`.
+API errors surface as `Err(biaspay::Error::Api(_))`.
 
 ## Documentation
 
 Full reference at [biaspay.com/docs/sdks/rust](https://biaspay.com/docs/sdks/rust).
-
-## License
-
-MIT OR Apache-2.0
