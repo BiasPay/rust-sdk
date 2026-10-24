@@ -25,6 +25,9 @@ fn customer_json(id: &str) -> serde_json::Value {
         "name": "Acme",
         "email": null,
         "phone": null,
+        "shipping_details": null,
+        "default_payment_method": null,
+        "balance": 0,
         "external_sync": null,
         "metadata": {}
     })
@@ -97,6 +100,7 @@ async fn payment_error_carries_decline_code() {
                 "code": null,
                 "decline_code": "insufficient_funds",
                 "message": "Card declined",
+                "customer_message": "Your card was declined.",
                 "param": null
             }
         })))
@@ -109,12 +113,19 @@ async fn payment_error_carries_decline_code() {
         .await
         .unwrap_err();
     match err {
-        Error::Api(api) => match api.kind {
-            ApiErrorKind::Payment { decline_code, .. } => {
-                assert_eq!(decline_code.as_deref(), Some("insufficient_funds"));
+        Error::Api(api) => {
+            assert_eq!(api.message, "Card declined");
+            assert_eq!(
+                api.customer_message.as_deref(),
+                Some("Your card was declined.")
+            );
+            match api.kind {
+                ApiErrorKind::Payment { decline_code, .. } => {
+                    assert_eq!(decline_code.as_deref(), Some("insufficient_funds"));
+                }
+                other => panic!("expected Payment kind, got {other:?}"),
             }
-            other => panic!("expected Payment kind, got {other:?}"),
-        },
+        }
         other => panic!("expected Api error, got {other:?}"),
     }
 }
@@ -173,6 +184,34 @@ async fn retries_on_429_then_succeeds() {
     assert_eq!(customer.id, "cus_1");
 }
 
+#[tokio::test]
+async fn replayed_server_error_is_not_retried() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/customers"))
+        .respond_with(
+            ResponseTemplate::new(500)
+                .insert_header("idempotency-replay", "true")
+                .set_body_json(serde_json::json!({
+                    "object": "error",
+                    "error": { "type": "server_error", "live": false, "code": null, "message": "boom", "param": null }
+                })),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .customers()
+        .create(
+            biaspay::CustomerCreateParams::builder()
+                .name("Acme")
+                .build(),
+        )
+        .await;
+    assert!(result.is_err());
+}
+
 fn event_json(id: &str) -> serde_json::Value {
     serde_json::json!({
         "object": "event",
@@ -198,7 +237,7 @@ async fn list_stream_yields_events_and_skips_heartbeats() {
 
     let stream = client(&server)
         .events()
-        .list_stream(biaspay::EventListParams::builder().build())
+        .list_stream(biaspay::EventListParams::builder().limit(2).build())
         .unwrap();
     let ids: Vec<String> = stream.map(|r| r.unwrap().id).collect::<Vec<_>>().await;
     assert_eq!(ids, vec!["evt_1", "evt_2"]);

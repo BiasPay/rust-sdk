@@ -2,21 +2,307 @@
 // Run `bun run sdk:generate` from packages/backend to regenerate.
 #![allow(clippy::all)]
 
-use crate::{Expandable, Metadata};
+use crate::{Expandable, Metadata, MetadataValue, OptionalNullable};
 
 // --- Models ---
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct List {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Whether there are more items in the list
+    /// Whether there are more objects beyond this page.
     pub has_more: bool,
-    /// An array containing the current page of list items
+    /// The objects on this page.
     pub items: Vec<serde_json::Value>,
 }
 
-/// Two-character uppercase ISO 3166-1 alpha-2 country code
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payments: Option<CheckoutSessionExpandPayments>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionExpandCustomer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<CheckoutSessionExpandInvoice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<CheckoutSessionExpandLineItems>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<CheckoutSessionExpandDiscounts>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_cost: Option<CheckoutSessionExpandShippingCost>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_options: Option<CheckoutSessionExpandShippingCost>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct PaymentExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionExpandCustomer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispute: Option<PaymentExpandDispute>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<CheckoutSessionExpandInvoice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment_method: Option<PaymentExpandPaymentMethod>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<PaymentExpandSession>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerExpand {}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct DisputeExpand {
+    /// Expands all evidence fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment: Option<CheckoutSessionExpandPayments>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct InvoiceExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionExpandCustomer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payments: Option<CheckoutSessionExpandPayments>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<CheckoutSessionExpandLineItems>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<CheckoutSessionExpandDiscounts>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<InvoiceExpandAttachments>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit_notes: Option<InvoiceExpandCreditNotes>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct LineItemExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product: Option<LineItemExpandProduct>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<LineItemExpandPrice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<CheckoutSessionExpandDiscounts>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct ProductExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<InvoiceExpandAttachments>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_price: Option<LineItemExpandPrice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prices: Option<LineItemExpandPrice>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct FileExpand {}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct PriceExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product: Option<LineItemExpandProduct>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct AppliedDiscountExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount: Option<AppliedDiscountExpandDiscount>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionExpandCustomer>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct DiscountExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub applies_to: Option<LineItemExpandProduct>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CreditNoteExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<CheckoutSessionExpandInvoice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionExpandCustomer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSession {
+    /// The object's type.
+    pub object: String,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// When the object was last updated, in milliseconds since the Unix epoch.
+    pub updated_at: i64,
+    /// The total in cents, including shipping and tax. For an invoice's session, it's what the invoice has left to pay.
+    pub total: i64,
+    /// The line items' amount after discounts, before shipping and tax, in cents.
+    pub subtotal: i64,
+    /// The amount the session's successful payments collected, in cents.
+    pub amount_collected: i64,
+    /// The amount left to pay in cents, after payments that succeeded or are processing. `0` once the session isn't `open`. With dual pricing, card payments charge `dual_pricing.amount_remaining` instead.
+    pub amount_remaining: i64,
+    /// The tax in `total`, in cents.
+    pub tax_total: i64,
+    /// Whether the customer can enter discount codes.
+    pub allow_discount_codes: bool,
+    /// Dual pricing on a one-off invoice's session that accepts bank payments. Card payments pay `total` plus `rate`, and bank payments pay `total`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dual_pricing: Option<CheckoutSessionDualPricing>,
+    /// The customer's browser, recorded when they open the session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_details: Option<CheckoutSessionClientDetails>,
+    /// The secret that loads the session in Checkout elements.
+    pub client_secret: String,
+    /// Expandable. The session's customer. Without one, Bias creates a customer from `customer_details` when the session completes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<Expandable<Customer>>,
+    /// The customer's contact details.
+    pub customer_details: CheckoutSessionCustomerDetails,
+    /// The selected shipping option.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_cost: Option<CheckoutSessionShippingCost>,
+    /// The name, phone and address the order ships to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_details: Option<ShippingDetails>,
+    /// Where checkout collects a shipping address, or `null` when it doesn't collect one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_address_collection: Option<ShippingAddressCollection>,
+    /// Which billing details checkout collects, or `null` when it doesn't collect any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_details_collection: Option<BillingDetailsCollection>,
+    /// Whether checkout collects the customer's phone number. Sessions that collect a shipping address ask for it there and save it as the shipping phone too.
+    pub phone_number_collection: bool,
+    /// The billing name and address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_details: Option<CheckoutSessionBillingDetails>,
+    /// The shipping options the customer can choose from.
+    pub shipping_options: Vec<CheckoutSessionShippingOptionsItem>,
+    /// Expandable. The session's payments.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payments: Option<Vec<Payment>>,
+    /// Expandable. The invoice the session pays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<Expandable<Invoice>>,
+    /// In `subscription` mode, the subscription the session created. In `setup` mode, the subscription whose payment method it replaces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<String>,
+    /// The renewal terms the customer agrees to by paying, shown under the payment button.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription_terms: Option<String>,
+    /// Settings for the subscription a `subscription` mode session creates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription_data: Option<CheckoutSessionSubscriptionData>,
+    /// The ACH debit authorization the customer accepts when the session saves a personal bank account for later payments, recorded on the account's mandate (/api/mandates). `null` when the session doesn't save bank accounts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mandate_text: Option<String>,
+    /// The `mandate_text` for a company bank account (`account_holder_type: company`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub company_mandate_text: Option<String>,
+    /// Expandable. What the customer is buying.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_items: Option<Vec<LineItem>>,
+    /// Expandable. Discounts on the whole session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<Vec<AppliedDiscount>>,
+    pub metadata: Metadata,
+    pub mode: SessionMode,
+    /// The payment method types the customer can pay with.
+    pub payment_method_types: Vec<CheckoutSessionPaymentMethodTypesItem>,
+    pub status: SessionStatus,
+    pub submit_label: SessionSubmitLabel,
+    /// Where Bias Checkout sends the customer after the session completes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub success_url: Option<String>,
+    /// The session's Bias Checkout page.
+    pub url: String,
+}
+
+/// The customer's device type.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SessionDeviceType {
+    #[serde(rename = "mobile")]
+    Mobile,
+    #[serde(rename = "desktop")]
+    Desktop,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct Customer {
+    /// The object's type.
+    pub object: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// When the object was last updated, in milliseconds since the Unix epoch.
+    pub updated_at: i64,
+    /// Whether the customer has been deleted.
+    pub deleted: bool,
+    /// The customer's full name or business name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The customer's email address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    /// The customer's phone number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone: Option<String>,
+    /// The customer's saved shipping recipient and address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_details: Option<ShippingDetails>,
+    /// The payment method charged for the customer's invoices and subscriptions that don't set their own `default_payment_method`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_payment_method: Option<String>,
+    /// The customer's balance in cents: credit when positive, owed when negative. It's applied to the customer's invoices when they're finalized.
+    pub balance: i64,
+    /// The customer's record in a connected accounting system.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_sync: Option<ExternalSync>,
+    pub metadata: Metadata,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct ShippingDetails {
+    /// The recipient's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The recipient's phone number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone: Option<String>,
+    /// The shipping address.
+    pub address: Address,
+}
+
+/// A two-letter ISO 3166-1 alpha-2 country code.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum CountryCode {
@@ -531,255 +817,59 @@ pub enum CountryCode {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct AddressAutocompleteSuggestion {
-    pub label: String,
-    pub secondary_label: String,
-    pub full_address: String,
-    pub components: AddressAutocompleteSuggestionComponents,
+pub struct Address {
+    /// The first line of the address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line1: Option<String>,
+    /// The second line of the address, such as a unit or floor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line2: Option<String>,
+    /// The city.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub city: Option<String>,
+    /// The state or province.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// The postal or ZIP code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub postal_code: Option<String>,
+    /// The country.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<CountryCode>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct CheckoutSessionExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payments: Option<CheckoutSessionExpandPayments>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer: Option<CheckoutSessionExpandCustomer>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub invoice: Option<CheckoutSessionExpandInvoice>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<CheckoutSessionExpandLineItems>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_cost: Option<CheckoutSessionExpandShippingCost>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_options: Option<CheckoutSessionExpandShippingCost>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct PaymentExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer: Option<CheckoutSessionExpandCustomer>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dispute: Option<PaymentExpandDispute>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub invoice: Option<CheckoutSessionExpandInvoice>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payment_method: Option<PaymentExpandPaymentMethod>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub session: Option<PaymentExpandSession>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct CustomerExpand {}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct DisputeExpand {
-    /// Expands all evidence fields.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub evidence: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payment: Option<CheckoutSessionExpandPayments>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct InvoiceExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer: Option<CheckoutSessionExpandCustomer>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payments: Option<CheckoutSessionExpandPayments>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<CheckoutSessionExpandLineItems>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<InvoiceExpandAttachments>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub credit_notes: Option<InvoiceExpandCreditNotes>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct LineItemExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub product: Option<LineItemExpandProduct>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub price: Option<LineItemExpandPrice>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discounts: Option<LineItemExpandDiscounts>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct ProductExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub images: Option<InvoiceExpandAttachments>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_price: Option<LineItemExpandPrice>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub prices: Option<LineItemExpandPrice>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct FileExpand {}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct PriceExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub product: Option<LineItemExpandProduct>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct DiscountExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub applies_to: Option<LineItemExpandProduct>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct CreditNoteExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub invoice: Option<CheckoutSessionExpandInvoice>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<bool>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct CheckoutSession {
-    /// Literal representing the object’s type.
-    pub object: String,
-    /// Unique identifier for the object.
-    pub id: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
-    pub live: bool,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
-    pub created_at: i64,
-    /// The total of the checkout session in cents.
-    pub amount: i64,
-    /// The amount collected from the customer in successful payments.
-    pub amount_collected: i64,
-    /// Dual pricing settings for the checkout session. When present, card payments are charged above the session amount using this percentage, while non-card payment methods use the session amount as-is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dual_pricing: Option<CheckoutSessionDualPricing>,
-    /// Information about the client that initiated the checkout session. Populated automatically from the client environment.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub client_details: Option<CheckoutSessionClientDetails>,
-    /// The client secret for the checkout session. Return this value to checkout elements to initialize the payment form.
-    pub client_secret: String,
-    /// Expandable. The customer associated with the checkout session.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer: Option<Expandable<Customer>>,
-    /// The customer’s details entered in this session. When the session completes, the created customer will inherit these values.
-    pub customer_details: CheckoutSessionCustomerDetails,
-    /// The selected shipping rate and its amount.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_cost: Option<CheckoutSessionShippingCost>,
-    /// The session’s delivery information.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_details: Option<CheckoutSessionShippingDetails>,
-    /// The session’s billing information.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub billing_details: Option<CheckoutSessionBillingDetails>,
-    /// The shipping options the customer can choose from.
-    pub shipping_options: Vec<CheckoutSessionShippingOptionsItem>,
-    /// Expandable. The payments associated with the checkout session.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payments: Option<Vec<Payment>>,
-    /// Expandable. The invoice this checkout session was created from.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub invoice: Option<Expandable<Invoice>>,
-    /// The line items representing the products or services being purchased.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<Vec<LineItem>>,
-    pub metadata: Metadata,
-    pub mode: SessionMode,
-    /// The payment method types accepted by this checkout session.
-    pub payment_method_types: Vec<CheckoutSessionPaymentMethodTypesItem>,
-    pub status: SessionStatus,
-    pub submit_label: SessionSubmitLabel,
-    /// The URL to redirect the customer to after the checkout session is completed.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub success_url: Option<String>,
-}
-
-/// The type of device the client used to initiate the checkout session.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub enum SessionDeviceType {
-    #[serde(rename = "mobile")]
-    Mobile,
-    #[serde(rename = "desktop")]
-    Desktop,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct Customer {
-    /// Literal representing the object’s type.
-    pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
-    pub live: bool,
-    /// Unique identifier for the object.
-    pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
-    pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
-    pub updated_at: i64,
-    /// Whether the customer has been deleted.
-    pub deleted: bool,
-    /// The customer‘s full name or business name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The customer‘s email address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    /// The customer‘s phone number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
-    /// The external system record linked to this customer, if any.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub external_sync: Option<ExternalSync>,
-    pub metadata: Metadata,
-}
-
-/// A lightweight link to an externally synced record.
+/// A record in a connected accounting system.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct ExternalSync {
+    /// The connected accounting system.
     pub provider: String,
+    /// The record's ID in that system.
     pub external_id: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct ShippingRate {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     /// Whether the shipping rate has been deleted.
     pub deleted: bool,
-    /// Whether the shipping rate can be used for new purchases.
+    /// Whether the shipping rate can be set on a subscription.
     pub active: bool,
-    /// The display name of the shipping rate, shown to customers.
+    /// The shipping rate's name, shown to customers.
     pub display_name: String,
-    /// The amount to charge, in cents.
+    /// The shipping cost, in cents.
     pub amount: i64,
-    /// The estimated range for how long shipping will take.
+    /// How long delivery is estimated to take.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delivery_estimate: Option<ShippingRateDeliveryEstimate>,
     pub metadata: Metadata,
@@ -802,58 +892,55 @@ pub enum DeliveryEstimateUnit {
     Unknown(String),
 }
 
+/// Where checkout collects a shipping address.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct Address {
-    /// The first line of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line1: Option<String>,
-    /// The second line of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line2: Option<String>,
-    /// The city of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub city: Option<String>,
-    /// The state or province of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
-    /// The postal or ZIP code of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub postal_code: Option<String>,
-    /// The country of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub country: Option<CountryCode>,
+pub struct ShippingAddressCollection {
+    /// The countries a shipping address can be in.
+    pub allowed_countries: Vec<CountryCode>,
+}
+
+/// Which billing details checkout collects.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct BillingDetailsCollection {
+    /// Whether checkout collects the billing name.
+    pub name: bool,
+    /// Whether checkout collects the full billing address. Card payments collect the billing country and postal code either way.
+    pub address: bool,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Payment {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// The amount of the payment in cents.
+    /// The amount of the payment, in cents.
     pub amount: i64,
-    /// The amount of the payment that is available to be captured.
+    /// The amount that can still be captured.
     pub amount_capturable: i64,
-    /// The amount of the payment that has been received (captured).
+    /// The amount collected.
     pub amount_received: i64,
-    /// The amount of the payment that has been refunded.
+    /// The amount refunded.
     pub amount_refunded: i64,
+    /// The fees on the payment, in cents. Each is `null` until it's known.
+    pub fees: PaymentFees,
     /// When to capture the payment.
     pub capture_method: PaymentCaptureMethod,
-    /// Expandable. The customer associated with the payment.
+    /// Expandable. The payment's customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<Expandable<Customer>>,
-    /// A description of the payment’s purpose.
+    /// What the payment is for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     pub metadata: Metadata,
-    /// For `failed` payments. Contains information about the failure that occurred.
+    /// Why a `failed` payment failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payment_error: Option<PaymentPaymentError>,
     /// Expandable. The payment method used for the payment.
@@ -871,6 +958,18 @@ pub struct Payment {
     /// Expandable. The invoice this payment was created from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invoice: Option<Expandable<Invoice>>,
+    /// The mandate (/api/mandates) a bank account debit was made under.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mandate: Option<String>,
+    /// Whether the payment was merchant-initiated, without the customer present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub off_session: Option<bool>,
+    /// Whether the merchant-initiated payment is one in a series charged on a fixed schedule, such as a subscription renewal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recurring: Option<bool>,
+    /// Present when the customer's bank returned the debit. A debit returned after it succeeded keeps its status and gets a `lost` dispute (/api/disputes).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ach_return: Option<PaymentAchReturn>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -960,81 +1059,106 @@ pub enum PaymentDeclineCode {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentMethod {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Whether the payment method can be used for new payments. Has a value of `false` if the payment method has been deactivated or if it was created without `setup_future_usage`.
+    /// Whether the payment method is saved for future payments.
     pub active: bool,
-    /// Billing information for the payment method.
+    pub allow_redisplay: PaymentMethodAllowRedisplay,
+    /// Billing details for the payment method.
     pub billing_details: PaymentMethodBillingDetails,
-    /// The payment method’s card details.
+    /// Present when `type` is `apple_pay`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub apple_pay: Option<PaymentMethodApplePay>,
+    /// The card, when `type` is `card`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card: Option<Card>,
-    /// The payment method’s US bank account details.
+    /// The bank account, when `type` is `us_bank_account`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub us_bank_account: Option<UsBankAccount>,
-    /// The type of the payment method.
+    /// The type of payment method.
     pub r#type: CheckoutSessionPaymentMethodTypesItem,
-    /// Expandable. The customer this payment method is attached to.
+    /// Expandable. The customer the payment method belongs to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<Expandable<Customer>>,
+}
+
+/// Whether the payment method is offered to the customer at checkout and on invoice payment pages.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum PaymentMethodAllowRedisplay {
+    #[serde(rename = "always")]
+    Always,
+    #[serde(rename = "limited")]
+    Limited,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Card {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// The first 6 to 8 digits of the card number
+    /// The first 6 to 8 digits of the card number.
     pub bin: String,
-    /// The card brand, e.g. Visa, Mastercard, etc.
+    /// The card brand, such as Visa or Mastercard.
     pub brand: String,
-    /// Card verification check statuses
+    /// Results of the address and CVC checks.
     pub checks: CardChecks,
-    /// The card country
+    /// The country that issued the card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub country: Option<String>,
-    /// The card expiration month
+    /// The expiration month.
     pub exp_month: i64,
-    /// The card expiration year
+    /// The expiration year.
     pub exp_year: i64,
-    /// The card funding source
+    /// Identifies the card number. The same card has the same fingerprint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    /// The card's funding type.
     pub funding: CardFunding,
-    /// The card issuer, e.g. Chase Bank, Wells Fargo, etc.
+    /// The bank that issued the card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub issuer: Option<String>,
-    /// The last 4 digits of the card number
+    /// The last 4 digits of the card number.
     pub last4: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct UsBankAccount {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
     /// The type of bank account.
     pub account_type: UsBankAccountAccountType,
+    /// Whether the account belongs to a person or a business.
+    pub account_holder_type: UsBankAccountAccountHolderType,
     /// The name of the bank.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bank_name: Option<String>,
+    /// Identifies the routing and account number. The same bank account has the same fingerprint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
     /// The last 4 digits of the account number.
     pub last4: String,
-    /// The 9-digit ACH routing number.
+    /// The 9-digit routing number.
     pub routing_number: String,
 }
 
@@ -1060,25 +1184,29 @@ pub enum PaymentStatus {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Dispute {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
     pub status: DisputeStatus,
-    /// The disputed amount.
+    /// Whether you accepted the loss. An accepted dispute takes no evidence, and accepting doesn't change `status`.
+    pub loss_accepted: bool,
+    /// The disputed amount, in cents.
     pub amount: i64,
     pub reason: DisputeReason,
-    /// Expandable. The payment that is disputed. `null` only if the dispute was expanded from a payment object.
+    /// Expandable. The disputed payment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payment: Option<Expandable<Payment>>,
+    /// Evidence you submit to contest the dispute.
     pub evidence: DisputeEvidence,
+    /// When evidence is due and when it was submitted.
     pub evidence_details: DisputeEvidenceDetails,
+    /// Details for a card dispute or a returned bank debit.
     pub payment_method_details: DisputePaymentMethodDetails,
-    /// Metadata about the dispute.
     pub metadata: Metadata,
 }
 
@@ -1099,7 +1227,7 @@ pub enum DisputeStatus {
     Unknown(String),
 }
 
-/// The cardholder's stated reason for dispute.
+/// Why the cardholder disputed the payment, or why the bank returned the debit.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum DisputeReason {
@@ -1127,6 +1255,8 @@ pub enum DisputeReason {
     PaidByOtherMeans,
     #[serde(rename = "general")]
     General,
+    #[serde(rename = "insufficient_funds")]
+    InsufficientFunds,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
@@ -1135,17 +1265,18 @@ pub enum DisputeReason {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct File {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
-    pub live: bool,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub live: Option<bool>,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
     /// The name of the file.
     pub name: String,
-    /// The file’s intented use.
+    /// The file's intended use.
     pub purpose: FilePurpose,
     /// The size of the file in bytes.
     pub size: i64,
@@ -1168,15 +1299,15 @@ pub enum FilePurpose {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Invoice {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     /// The billing address for the invoice.
     pub billing_address: Address,
@@ -1189,14 +1320,31 @@ pub struct Invoice {
     /// Expandable. The line items included in this invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line_items: Option<Vec<LineItem>>,
+    /// Expandable. Discounts applied to the invoice as a whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<Vec<AppliedDiscount>>,
     /// The invoice number.
     pub number: String,
-    pub shipping_details: CheckoutSessionShippingDetails,
+    /// Where the invoice's order ships.
+    pub shipping_details: ShippingDetails,
     pub status: InvoiceStatus,
+    pub collection_method: InvoiceCollectionMethod,
+    /// The subscription this invoice bills, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<String>,
+    pub billing_reason: InvoiceBillingReason,
+    /// The saved payment method charged when the invoice is collected automatically. When null, the customer's `default_payment_method` is charged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_payment_method: Option<String>,
+    /// The number of automatic payment attempts made on the invoice.
+    pub attempt_count: i64,
+    /// When the next automatic payment attempt will run, as a Unix timestamp in milliseconds. Null when none is scheduled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_attempt_at: Option<i64>,
     /// The due date for the invoice as a Unix timestamp in milliseconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_at: Option<i64>,
-    /// The number of days until the invoice is due. When the invoice is finalized, this will be used to calculate the due_at if set.
+    /// The number of days after finalization that the invoice is due.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub days_until_due: Option<i64>,
     /// The default taxes used for line items without their own taxes.
@@ -1208,10 +1356,14 @@ pub struct Invoice {
     pub tax_total: i64,
     /// The total amount of the invoice after discounts and taxes.
     pub total: i64,
-    /// The amount owed on the invoice, net of any issued credit notes. Set when the invoice is finalized and does not decrease as payments are made; use `amount_paid` to track payments.
+    /// What the invoice bills: `total` less `balance_applied` and credit notes' `pre_payment_amount`.
     pub amount_billed: i64,
-    /// The amount that has been paid on this invoice.
+    /// How much of the customer's balance the invoice applied when it was finalized. Negative when it collects what the customer owed.
+    pub balance_applied: i64,
+    /// The amount succeeded payments received. A bank debit counts once it settles.
     pub amount_paid: i64,
+    /// What's left to pay: `amount_billed` less succeeded and processing payments. `0` unless the invoice is `draft` or `open`.
+    pub amount_remaining: i64,
     /// The external system record linked to this invoice, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub external_sync: Option<ExternalSync>,
@@ -1221,60 +1373,71 @@ pub struct Invoice {
     /// Expandable. The credit notes issued against this invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub credit_notes: Option<Vec<CreditNote>>,
-    /// Internal memo for the invoice.
+    /// A memo displayed on the invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memo: Option<String>,
     /// Footer text displayed on the invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub footer: Option<String>,
-    /// Additional customer-visible fields to include on the invoice.
+    /// Label-value pairs displayed on the invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_fields: Option<std::collections::HashMap<String, String>>,
-    /// A link to a payment page for this invoice.
+    /// The URL of the hosted payment page for this invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payment_link: Option<String>,
+    pub payment_url: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct LineItem {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     pub r#type: LineItemType,
-    /// The quantity of this product being purchased.
-    pub quantity: i64,
-    /// The display name for this line item when not backed by a catalog price.
+    /// The quantity of the line item.
+    pub quantity: f64,
+    /// The name of a line item without a product.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Optional descriptive text for this line item.
+    /// The line item's description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// The unit amount in cents for this line item when it is not backed by a catalog price.
+    /// The unit amount in cents when the line item was created.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_amount: Option<i64>,
-    /// Expandable. The catalog price backing this line item, if any.
+    /// Expandable. The price of a `catalog` line item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price: Option<Expandable<Price>>,
-    /// Expandable. The discounts applied to this line item.
+    /// Expandable. The product this line item bills, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discounts: Option<Vec<Discount>>,
+    pub product: Option<Expandable<Product>>,
+    /// Expandable. Discounts on this line item only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<Vec<AppliedDiscount>>,
     /// The taxes applied to this line item.
     pub taxes: Vec<InvoiceDefaultTaxesItem>,
-    /// The subtotal amount in cents after discounts.
+    /// The tax charged on this line item, per tax, including the invoice's default taxes.
+    pub tax_amounts: Vec<TaxAmount>,
+    /// The amount after discounts, before tax, in cents.
     pub subtotal: i64,
-    /// The total amount in cents after applying discounts and taxes.
+    /// The amount after discounts and tax, in cents.
     pub total: i64,
+    /// The period a subscription line item bills for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<LineItemPeriod>,
+    /// The subscription item this line item bills, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription_item: Option<String>,
 }
 
-/// Discriminates how this line item is priced.
+/// How the line item is priced.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum LineItemType {
@@ -1290,61 +1453,71 @@ pub enum LineItemType {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Price {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     /// Whether the price has been deleted.
     pub deleted: bool,
-    /// The product that this price is attached to.
+    /// Expandable. The product this price is for.
     pub product: Expandable<Product>,
     /// Whether the price can be used for new purchases.
     pub active: bool,
-    /// A short description of the price for internal use. Price descriptions are not shown to customers.
+    /// An internal name for the price.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// The price in cents
+    pub name: Option<String>,
+    /// The amount in cents.
     pub amount: i64,
-    /// The price type.
+    /// `one_time` for a single purchase, or `recurring` for a subscription.
     pub r#type: PriceType,
+    /// The billing period of a `recurring` price.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recurring: Option<PriceRecurring>,
     pub metadata: Metadata,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Product {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     /// Whether the product has been deleted.
     pub deleted: bool,
     /// The product's name.
     pub name: String,
-    /// An optional description of the product.
+    /// The product's description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The product's stock keeping unit (SKU).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sku: Option<String>,
+    pub attributes: ProductAttributes,
     /// Whether the product can be used for new purchases.
     pub active: bool,
-    /// Expandable. The default price for this product.
+    /// The Shopify product variant this product syncs from. While the store is connected, only the product's `metadata` can be updated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<ProductSource>,
+    /// Expandable. The price the dashboard shows for this product. The first active price added becomes the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_price: Option<Expandable<Price>>,
-    /// Expandable. All prices for this product.
+    /// Expandable. The prices available for this product.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prices: Option<Vec<Price>>,
-    /// Visual media representing the product.
+    /// Images of this product.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub images: Option<Vec<File>>,
     pub metadata: Metadata,
@@ -1352,34 +1525,122 @@ pub struct Product {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct Discount {
-    /// Literal representing the object’s type.
+pub struct PriceRecurring {
+    pub interval: RecurringInterval,
+    /// The number of intervals in each billing period. For example, `interval: month` with `interval_count: 3` bills every three months.
+    pub interval_count: i64,
+}
+
+/// The unit of a billing period.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum RecurringInterval {
+    #[serde(rename = "day")]
+    Day,
+    #[serde(rename = "week")]
+    Week,
+    #[serde(rename = "month")]
+    Month,
+    #[serde(rename = "year")]
+    Year,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct AppliedDiscount {
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// Expandable. The discount this was applied from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount: Option<Expandable<Discount>>,
+    /// The code the customer entered, or `null` when it was applied without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    /// What the discount applies to. Only discounts from a connected Shopify store apply to `shipping`.
+    pub target: AppliedDiscountTarget,
+    /// Expandable. The customer the discount was applied for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<Expandable<Customer>>,
+    /// The discount's name when it was applied.
+    pub name: String,
+    /// The amount off in cents when the discount was applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount_off: Option<i64>,
+    /// The percentage off when the discount was applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub percent_off: Option<f64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct Discount {
+    /// The object's type.
+    pub object: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     /// Whether the discount has been deleted.
     pub deleted: bool,
-    /// The discount’s name as shown to customers.
+    /// The discount's name as shown to customers.
     pub name: String,
-    /// The flat rate discount amount in cents
+    /// The code customers enter to redeem the discount. Case insensitive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    /// Whether customers can redeem the code.
+    pub active: bool,
+    /// The amount off, in cents.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount_off: Option<i64>,
-    /// The percentage discount amount (e.g. 15 for 15%)
+    /// The percentage off, such as `15` for 15%.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub percent_off: Option<i64>,
-    /// Customer-redeemable code that can be used to apply this coupon to an order.
+    pub percent_off: Option<f64>,
+    /// When the code expires, in milliseconds since the Unix epoch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub promotion_code: Option<String>,
-    /// Expandable. The products this discount applies to. When null, applies to all products.
+    pub expires_at: Option<i64>,
+    /// How many times the code can be redeemed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_redemptions: Option<i64>,
+    /// How many times the code has been redeemed.
+    pub times_redeemed: i64,
+    /// The smallest order, before discounts, the code applies to, in cents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minimum_amount: Option<i64>,
+    /// Whether the code works only on a customer's first purchase.
+    pub first_purchase_only: bool,
+    /// Whether each customer can redeem the code only once.
+    pub once_per_customer: bool,
+    /// Expandable. The products the discount applies to, or an empty list for all products.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub applies_to: Option<Vec<Product>>,
     pub metadata: Metadata,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct TaxAmount {
+    /// The tax charged, in cents.
+    pub amount: i64,
+    /// The amount taxed, in cents.
+    pub taxable_amount: i64,
+    /// The tax's name.
+    pub display_name: String,
+    /// The tax rate as a percentage, or `null` for a tax without a rate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub percentage: Option<f64>,
 }
 
 /// The status of the invoice.
@@ -1401,32 +1662,75 @@ pub enum InvoiceStatus {
     Unknown(String),
 }
 
+/// How the invoice is paid.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum InvoiceCollectionMethod {
+    #[serde(rename = "charge_automatically")]
+    ChargeAutomatically,
+    #[serde(rename = "send_invoice")]
+    SendInvoice,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+/// Why the invoice was created.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum InvoiceBillingReason {
+    #[serde(rename = "manual")]
+    Manual,
+    #[serde(rename = "subscription_create")]
+    SubscriptionCreate,
+    #[serde(rename = "subscription_cycle")]
+    SubscriptionCycle,
+    #[serde(rename = "subscription_update")]
+    SubscriptionUpdate,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CreditNote {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// Time at which the object was last updated. Measured in milliseconds since the Unix epoch.
+    /// When the object was last updated, in milliseconds since the Unix epoch.
     pub updated_at: i64,
     /// Expandable. The invoice this credit note credits.
     pub invoice: Expandable<Invoice>,
+    /// Expandable. The customer of the credited invoice.
+    pub customer: Expandable<Customer>,
     pub status: CreditNoteStatus,
+    pub reason: CreditNoteReason,
     /// Expandable. The line items included in this credit note.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line_items: Option<Vec<CreditNoteLineItem>>,
-    /// The sum of the credit note line item pre-tax amounts.
+    /// The sum of the line items' subtotals, before tax.
     pub subtotal: i64,
-    /// The total amount of taxes on the credit note.
+    /// The tax credited.
     pub tax_total: i64,
-    /// The total amount credited to the invoice, including taxes.
+    /// The total credited, including taxes. Sum of `pre_payment_amount`, `refund_amount`, `credit_amount` and `out_of_band_amount`.
     pub total: i64,
-    /// An optional memo describing the credit note.
+    /// The part that lowers what's owed on the invoice.
+    pub pre_payment_amount: i64,
+    /// The part refunded to the invoice's payments.
+    pub refund_amount: i64,
+    /// The part added to the customer's balance.
+    pub credit_amount: i64,
+    /// The part settled outside Bias.
+    pub out_of_band_amount: i64,
+    /// The refunds that settle `refund_amount`.
+    pub refunds: Vec<CreditNoteRefund>,
+    /// A memo shown in the credit note email.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memo: Option<String>,
     pub metadata: Metadata,
@@ -1445,31 +1749,67 @@ pub enum CreditNoteStatus {
     Unknown(String),
 }
 
+/// Why the credit note was issued.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum CreditNoteReason {
+    #[serde(rename = "proration")]
+    Proration,
+    #[serde(rename = "duplicate")]
+    Duplicate,
+    #[serde(rename = "order_change")]
+    OrderChange,
+    #[serde(rename = "product_unsatisfactory")]
+    ProductUnsatisfactory,
+    #[serde(rename = "other")]
+    Other,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CreditNoteLineItem {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// The display name for this credit note line item.
+    /// The line's display name.
     pub name: String,
-    /// Optional descriptive text for this credit note line item.
+    /// The line's description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    /// The pre-tax unit amount in cents being credited. Always positive.
+    /// The unit amount credited in cents, before tax.
     pub unit_amount: i64,
-    /// The quantity being credited.
-    pub quantity: i64,
-    /// The taxes applied to this credit note line item.
+    /// The quantity credited.
+    pub quantity: f64,
+    /// The tax rates applied to the line.
     pub taxes: Vec<InvoiceDefaultTaxesItem>,
-    /// The pre-tax subtotal in cents (unit_amount × quantity).
+    /// The tax credited on the line.
+    pub tax_amounts: Vec<TaxAmount>,
+    /// The invoice line item this line credits, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_item: Option<String>,
+    /// The period of service the line credits, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<LineItemPeriod>,
+    /// `unit_amount` × `quantity`, before tax.
     pub subtotal: i64,
-    /// The total in cents after applying taxes.
+    /// The line's total in cents, with tax.
     pub total: i64,
 }
 
-/// The mode of the session determines if payment methods are saved and when the customer is charged.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CreditNoteRefund {
+    /// The refund the credit was paid out with.
+    pub refund: String,
+    /// The amount refunded, in cents.
+    pub amount: i64,
+}
+
+/// What the session collects.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum SessionMode {
@@ -1477,12 +1817,14 @@ pub enum SessionMode {
     Payment,
     #[serde(rename = "setup")]
     Setup,
+    #[serde(rename = "subscription")]
+    Subscription,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
 }
 
-/// The status of the session.
+/// The session's status.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum SessionStatus {
@@ -1497,7 +1839,7 @@ pub enum SessionStatus {
     Unknown(String),
 }
 
-/// Specify the submit intent for the session. Used to adjust the text on Checkout components to reflect the type of purchase.
+/// The payment button's label.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum SessionSubmitLabel {
@@ -1519,20 +1861,43 @@ pub enum SessionSubmitLabel {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionFilters {
-    /// Filter by the checkout session's amount.
+    /// Filter by the checkout session's subtotal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<CheckoutSessionFiltersAmount>,
+    pub subtotal: Option<CheckoutSessionFiltersSubtotal>,
     /// Filter by the checkout session's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
     /// Filter by the customer's ID.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the checkout session's status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<CheckoutSessionFiltersStatus>,
+    /// Filter by the checkout session's mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<CheckoutSessionFiltersMode>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct NumberFilter {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gt: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gte: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lt: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lte: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct TimestampFilter {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub eq: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1547,20 +1912,66 @@ pub struct NumberFilter {
     pub exists: Option<bool>,
 }
 
-/// A key-value store (/api-reference/metadata) that is attached to the object. Useful for storing miscellaneous structured data for your integration’s internal use.
+/// A custom amount for a product, or a one-off name and amount.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct MetadataInput {}
+pub struct LineItemPriceData {
+    /// The ID of the product (/api/products) to bill at `unit_amount`. Exactly one of `product` or `name` is required.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub product: OptionalNullable<String>,
+    /// The name of a line item without a product.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The line item's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The unit amount in cents.
+    pub unit_amount: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct DiscountInput {
+    /// The ID of the discount to apply.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount: Option<String>,
+    /// A discount code to redeem. Case insensitive.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+}
+
+/// Why the `idempotency-key` couldn't be used.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum IdempotencyErrorCode {
+    #[serde(rename = "idempotency_key_in_use")]
+    IdempotencyKeyInUse,
+    #[serde(rename = "idempotency_params_mismatch")]
+    IdempotencyParamsMismatch,
+    #[serde(rename = "idempotency_outcome_unknown")]
+    IdempotencyOutcomeUnknown,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CreditNoteFilters {
     /// Filter by the credit note's creation date
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
     /// Filter by the credit note's last update date
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<CheckoutSessionFiltersAmount>,
+    pub updated_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the customer of the credited invoice
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionFiltersCustomer>,
     /// Filter by the invoice the credit note credits
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invoice: Option<CheckoutSessionFiltersCustomer>,
@@ -1569,144 +1980,101 @@ pub struct CreditNoteFilters {
     pub status: Option<CreditNoteFiltersStatus>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct CustomerFilters {
-    /// Filter by the customer’s creation date
+pub struct CustomerBalanceTransactionExpand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the customer’s email
+    pub customer: Option<CheckoutSessionExpandCustomer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<CustomerFiltersEmail>,
-    /// Filter by the customer’s name
+    pub invoice: Option<CheckoutSessionExpandInvoice>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<CustomerFiltersEmail>,
-    /// Filter by the customer’s phone number
+    pub credit_note: Option<InvoiceExpandCreditNotes>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<CustomerFiltersEmail>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StringFilter {
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub eq: Option<String>,
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contains: Option<String>,
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub starts_with: Option<String>,
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub ends_with: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub case_sensitive: Option<bool>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exists: Option<bool>,
+    pub refund: Option<CustomerBalanceTransactionExpandRefund>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct DiscountFilters {
-    /// Filter by the discount's creation date
+pub struct RefundExpand {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the discount's name
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<CustomerFiltersEmail>,
-    /// Filter by the discount's promotion code
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub promotion_code: Option<CustomerFiltersEmail>,
-    /// Filter by product ID that the discount applies to
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub applies_to: Option<CheckoutSessionFiltersCustomer>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct DisputeFilters {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<CheckoutSessionFiltersAmount>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payment: Option<CheckoutSessionFiltersCustomer>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<DisputeFiltersStatus>,
+    pub payment: Option<CheckoutSessionExpandPayments>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct EventExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub request: Option<EventExpandRequest>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct RequestExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key: Option<RequestExpandApiKey>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dashboard_user: Option<RequestExpandDashboardUser>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct ApiKeyExpand {}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct OrganizationExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub merchants: Option<RequestExpandDashboardUser>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct Event {
-    /// Literal representing the object’s type.
+pub struct CustomerBalanceTransaction {
+    /// The object's type.
     pub object: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// The full object state before the event occurred.
+    /// Expandable. The customer whose balance changed.
+    pub customer: Expandable<Customer>,
+    pub r#type: CustomerBalanceTransactionType,
+    /// The change in cents: positive adds credit, negative adds an amount owed.
+    pub amount: i64,
+    /// The customer's balance in cents after this transaction.
+    pub ending_balance: i64,
+    /// Expandable. The invoice that applied or gave back the balance, for `invoice_applied` and `invoice_reversed`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub previous_state: Option<EventPreviousState>,
-    /// The full object state after the event occurred.
+    pub invoice: Option<Expandable<Invoice>>,
+    /// Expandable. The credit note the transaction came from, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<EventPreviousState>,
-    /// Expandable. The request, if any, that triggered the event.
+    pub credit_note: Option<Expandable<CreditNote>>,
+    /// Expandable. The refund that failed, for `refund_failed`, or paid out the credit, for `credit_refunded`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub request: Option<Expandable<Request>>,
-    pub r#type: EventType,
-    /// Supplemental context describing the circumstances of the event, if any.
+    pub refund: Option<Expandable<Refund>>,
+    /// An internal note.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub context: Option<EventContext>,
+    pub description: Option<String>,
+    pub metadata: Metadata,
+}
+
+/// What changed the customer's balance.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum CustomerBalanceTransactionType {
+    #[serde(rename = "adjustment")]
+    Adjustment,
+    #[serde(rename = "credit_note")]
+    CreditNote,
+    #[serde(rename = "credit_note_void")]
+    CreditNoteVoid,
+    #[serde(rename = "invoice_applied")]
+    InvoiceApplied,
+    #[serde(rename = "invoice_reversed")]
+    InvoiceReversed,
+    #[serde(rename = "refund_failed")]
+    RefundFailed,
+    #[serde(rename = "credit_refunded")]
+    CreditRefunded,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct Refund {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
-    /// The amount refunded.
+    /// The amount refunded, in cents.
     pub amount: i64,
-    /// If `status` is `failed`, contains a message explaining why the refund failed.
+    /// The fees on the refund, in cents. Each is `null` until it's known.
+    pub fees: RefundFees,
+    /// Why a `failed` refund failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failed_reason: Option<String>,
-    /// Expandable. The payment being refunded.
+    /// Expandable. The refunded payment.
     pub payment: Expandable<Payment>,
     pub status: RefundStatus,
 }
@@ -1728,57 +2096,453 @@ pub enum RefundStatus {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct Request {
-    /// Literal representing the object’s type.
+pub struct CustomerBalanceTransactionFilters {
+    /// Filter by when the transaction was created
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the customer whose balance changed
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by transaction type
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<CustomerBalanceTransactionFiltersType>,
+    /// Filter by the invoice that applied or gave back the balance
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invoice: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the credit note the transaction came from
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit_note: Option<CheckoutSessionFiltersCustomer>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct ShippingDetailsInput {
+    /// The recipient's name.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The recipient's phone number.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub phone: OptionalNullable<String>,
+    /// The shipping address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub address: OptionalNullable<ShippingDetailsInputAddress>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerFilters {
+    /// Filter by the customer's creation date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the customer's email.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<CustomerFiltersEmail>,
+    /// Filter by the customer's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<CustomerFiltersEmail>,
+    /// Filter by the customer's phone number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone: Option<CustomerFiltersEmail>,
+    /// Filter by the customer's balance in cents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub balance: Option<CheckoutSessionFiltersSubtotal>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct StringFilter {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contains: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starts_with: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends_with: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub case_sensitive: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct AppliedDiscountFilters {
+    /// Filter by the discount's creation date
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the discount's name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<CustomerFiltersEmail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discount: Option<CheckoutSessionFiltersCustomer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<CustomerFiltersEmail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionFiltersCustomer>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct DiscountFilters {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<CustomerFiltersEmail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<CustomerFiltersEmail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active: Option<BooleanFilter>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub applies_to: Option<CheckoutSessionFiltersCustomer>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct DisputeFilters {
+    /// Filter by the dispute's creation date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the disputed amount.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<CheckoutSessionFiltersSubtotal>,
+    /// Filter by the disputed payment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the dispute's status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<DisputeFiltersStatus>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct EventExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<EventExpandRequest>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct RequestExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_key: Option<RequestExpandApiKey>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dashboard_user: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct ApiKeyExpand {}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct Event {
+    /// The object's type.
+    pub object: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// The object before the event, for events that change an existing object.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous_state: Option<EventPreviousState>,
+    /// The object after the event.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<EventPreviousState>,
+    /// Expandable. The request that caused the event.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<Expandable<Request>>,
+    pub r#type: EventType,
+    /// Details about the event, such as the email address an invoice was sent to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<EventContext>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct Subscription {
+    /// The object's type.
+    pub object: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// When the object was last updated, in milliseconds since the Unix epoch.
+    pub updated_at: i64,
+    /// Expandable. The customer who is subscribed.
+    pub customer: Expandable<Customer>,
+    pub status: SubscriptionStatus,
+    /// The prices the subscription bills each period.
+    pub items: Vec<SubscriptionItem>,
+    /// The saved payment method charged for renewals. When null, the customer's `default_payment_method` is charged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_payment_method: Option<String>,
+    pub collection_method: InvoiceCollectionMethod,
+    /// For `send_invoice` subscriptions, the number of days the customer has to pay each invoice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days_until_due: Option<i64>,
+    /// The taxes applied to each invoice.
+    pub default_taxes: Vec<InvoiceDefaultTaxesItem>,
+    /// When billing periods are counted from, as a Unix timestamp in milliseconds. Renewals fall on the anchor's day and time in UTC.
+    pub billing_cycle_anchor_at: i64,
+    /// When the subscription next renews, as a Unix timestamp in milliseconds. Null when it won't renew.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_renewal_at: Option<i64>,
+    /// When the trial started, as a Unix timestamp in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_start_at: Option<i64>,
+    /// When the trial ends and the first paid period starts, as a Unix timestamp in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_end_at: Option<i64>,
+    /// When the subscription is scheduled to be canceled, as a Unix timestamp in milliseconds. Null once it's canceled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancel_at: Option<i64>,
+    /// Whether the subscription cancels at the end of its current period.
+    pub cancel_at_period_end: bool,
+    /// When the subscription was canceled or scheduled to be canceled, as a Unix timestamp in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canceled_at: Option<i64>,
+    /// When a canceled subscription ended, as a Unix timestamp in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended_at: Option<i64>,
+    pub cancellation_details: SubscriptionCancellationDetails,
+    /// For an `incomplete` subscription, when it's canceled if its first invoice still isn't paid, as a Unix timestamp in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incomplete_expires_at: Option<i64>,
+    /// For a `past_due` subscription, when payment retries stop, as a Unix timestamp in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment_retries_end_at: Option<i64>,
+    /// When a paused subscription resumes on its own, as a Unix timestamp in milliseconds. Null for a pause with no end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resumes_at: Option<i64>,
+    /// Expandable. The most recent invoice for this subscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_invoice: Option<Expandable<Invoice>>,
+    /// Where each period's order is shipped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_details: Option<ShippingDetails>,
+    /// The shipping charged each period.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_cost: Option<SubscriptionShippingCost>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_change: Option<SubscriptionPendingChange>,
+    pub metadata: Metadata,
+}
+
+/// The status of the subscription.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SubscriptionStatus {
+    #[serde(rename = "incomplete")]
+    Incomplete,
+    #[serde(rename = "trialing")]
+    Trialing,
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "past_due")]
+    PastDue,
+    #[serde(rename = "paused")]
+    Paused,
+    #[serde(rename = "unpaid")]
+    Unpaid,
+    #[serde(rename = "canceled")]
+    Canceled,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionItem {
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// Has the value `true` if the object exists in a production environment or the value `false` if the object exists in a sandbox environment.
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// The subscription this item belongs to.
+    pub subscription: String,
+    pub price: Price,
+    /// The quantity billed.
+    pub quantity: i64,
+    /// The item's current billing period.
+    pub current_period: LineItemPeriod,
+    pub metadata: Metadata,
+}
+
+/// Why the subscription was canceled or is scheduled to be canceled.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionCancellationDetails {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<SubscriptionCancellationReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback: Option<SubscriptionCancellationFeedback>,
+    /// The customer's comment on why they're canceling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
+}
+
+/// Why the subscription was canceled.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SubscriptionCancellationReason {
+    #[serde(rename = "cancellation_requested")]
+    CancellationRequested,
+    #[serde(rename = "payment_failed")]
+    PaymentFailed,
+    #[serde(rename = "incomplete_expired")]
+    IncompleteExpired,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+/// The customer's reason for canceling.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SubscriptionCancellationFeedback {
+    #[serde(rename = "too_expensive")]
+    TooExpensive,
+    #[serde(rename = "unused")]
+    Unused,
+    #[serde(rename = "switched_service")]
+    SwitchedService,
+    #[serde(rename = "missing_features")]
+    MissingFeatures,
+    #[serde(rename = "low_quality")]
+    LowQuality,
+    #[serde(rename = "customer_service")]
+    CustomerService,
+    #[serde(rename = "too_complex")]
+    TooComplex,
+    #[serde(rename = "other")]
+    Other,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionShippingCost {
+    /// The shipping rate the amount was quoted from, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_rate: Option<String>,
+    /// The shipping option's name, as the customer sees it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    /// The shipping charged each period, in cents.
+    pub amount: i64,
+}
+
+/// A change to the items scheduled for the next renewal.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionPendingChange {
+    /// The items the subscription renews with.
+    pub items: Vec<SubscriptionPendingChangeItemsItem>,
+    /// When the change takes effect, as a Unix timestamp in milliseconds. Null while the subscription isn't renewing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct Mandate {
+    /// The object's type.
+    pub object: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// Unique identifier for the object.
+    pub id: String,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// The bank account the customer authorized debits from.
+    pub payment_method: String,
+    /// The customer the bank account belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<String>,
+    pub status: MandateStatus,
+    /// Always `multi_use`: the mandate covers later debits, such as subscription renewals.
+    pub r#type: MandateType,
+    /// Proof that the customer authorized the debits.
+    pub customer_acceptance: MandateCustomerAcceptance,
+    /// The authorization the customer agreed to.
+    pub authorization_text: String,
+    /// For a `replaced` mandate, the mandate that replaced it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaced_by: Option<String>,
+}
+
+/// Whether debits can be made under the mandate.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum MandateStatus {
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "revoked")]
+    Revoked,
+    #[serde(rename = "replaced")]
+    Replaced,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct Request {
+    /// The object's type.
+    pub object: String,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub live: Option<bool>,
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
     pub method: RequestMethod,
     pub url: String,
+    /// The API operation, such as `\["customers", "create"\]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resource_path: Option<Vec<String>>,
     pub request: RequestRequest,
     pub response: RequestResponse,
+    /// Expandable. The API key that made the request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_key: Option<Expandable<ApiKey>>,
+    /// Expandable. The dashboard user who made the request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dashboard_user: Option<RequestDashboardUser>,
+    pub dashboard_user: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct ApiKey {
-    /// Literal representing the object’s type.
+    /// The object's type.
     pub object: String,
     /// Unique identifier for the object.
     pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
+    /// When the object was created, in milliseconds since the Unix epoch.
     pub created_at: i64,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
     pub live: bool,
+    /// Whether the key can authenticate requests.
     pub active: bool,
+    /// The key's description.
     pub description: String,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct Organization {
-    /// Literal representing the object’s type.
-    pub object: String,
-    /// Unique identifier for the object.
-    pub id: String,
-    /// Time at which the object was created. Measured in milliseconds since the Unix epoch.
-    pub created_at: i64,
-    /// Whether the organization has been deleted.
-    pub deleted: bool,
-    pub name: String,
-    pub active: bool,
-}
-
-/// The type of event that occurred. Follows the format of `object.action`.
+/// The event's type, in the form `object.action`.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum EventType {
@@ -1808,6 +2572,8 @@ pub enum EventType {
     PaymentMethodDeactivated,
     #[serde(rename = "refund.created")]
     RefundCreated,
+    #[serde(rename = "refund.updated")]
+    RefundUpdated,
     #[serde(rename = "refund.succeeded")]
     RefundSucceeded,
     #[serde(rename = "refund.failed")]
@@ -1844,6 +2610,10 @@ pub enum EventType {
     DiscountUpdated,
     #[serde(rename = "discount.deleted")]
     DiscountDeleted,
+    #[serde(rename = "applied_discount.created")]
+    AppliedDiscountCreated,
+    #[serde(rename = "applied_discount.deleted")]
+    AppliedDiscountDeleted,
     #[serde(rename = "invoice.created")]
     InvoiceCreated,
     #[serde(rename = "invoice.updated")]
@@ -1870,25 +2640,51 @@ pub enum EventType {
     CreditNoteUpdated,
     #[serde(rename = "credit_note.voided")]
     CreditNoteVoided,
+    #[serde(rename = "customer_balance_transaction.created")]
+    CustomerBalanceTransactionCreated,
+    #[serde(rename = "customer_balance_transaction.updated")]
+    CustomerBalanceTransactionUpdated,
     #[serde(rename = "shipping_rate.created")]
     ShippingRateCreated,
     #[serde(rename = "shipping_rate.updated")]
     ShippingRateUpdated,
+    #[serde(rename = "subscription.created")]
+    SubscriptionCreated,
+    #[serde(rename = "subscription.updated")]
+    SubscriptionUpdated,
+    #[serde(rename = "subscription.trial_will_end")]
+    SubscriptionTrialWillEnd,
+    #[serde(rename = "subscription.will_renew")]
+    SubscriptionWillRenew,
+    #[serde(rename = "subscription.past_due")]
+    SubscriptionPastDue,
+    #[serde(rename = "subscription.paused")]
+    SubscriptionPaused,
+    #[serde(rename = "subscription.resumed")]
+    SubscriptionResumed,
+    #[serde(rename = "subscription.canceled")]
+    SubscriptionCanceled,
+    #[serde(rename = "mandate.created")]
+    MandateCreated,
+    #[serde(rename = "mandate.updated")]
+    MandateUpdated,
+    #[serde(rename = "mandate.revoked")]
+    MandateRevoked,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct EventFilters {
     /// Filter by the event's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// ID of a resource. Filter by event that pertain to a specific resource.
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the ID of the object the event is about.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub r#for: Option<CheckoutSessionFiltersCustomer>,
-    /// Filter by the event's object type, e.g. `customer`.
+    /// Filter by the type of object the event is about, such as `customer`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub object: Option<EventFiltersObject>,
     /// Filter by the event's type.
@@ -1896,7 +2692,7 @@ pub struct EventFilters {
     pub r#type: Option<EventFiltersType>,
 }
 
-/// The type of object that the event pertains to.
+/// The type of object the event is about.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub enum EventObjectType {
@@ -1920,12 +2716,20 @@ pub enum EventObjectType {
     Price,
     #[serde(rename = "discount")]
     Discount,
+    #[serde(rename = "applied_discount")]
+    AppliedDiscount,
     #[serde(rename = "invoice")]
     Invoice,
     #[serde(rename = "credit_note")]
     CreditNote,
+    #[serde(rename = "customer_balance_transaction")]
+    CustomerBalanceTransaction,
     #[serde(rename = "shipping_rate")]
     ShippingRate,
+    #[serde(rename = "subscription")]
+    Subscription,
+    #[serde(rename = "mandate")]
+    Mandate,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
@@ -1936,45 +2740,54 @@ pub enum EventObjectType {
 pub struct FileFilters {
     /// Filter by the file's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
     /// Filter by the file's size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub size: Option<CheckoutSessionFiltersAmount>,
+    pub size: Option<CheckoutSessionFiltersSubtotal>,
     /// Filter by the file's purpose.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub purpose: Option<FileFiltersPurpose>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct InvoiceFilters {
-    /// Filter by the invoices's creation date
+    /// Filter by the invoice's creation date
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the invoices's last update date
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the invoice's last update date
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub updated_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the invoice's due date as a Unix timestamp in milliseconds
+    pub updated_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the invoice's due date
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub due_at: Option<CheckoutSessionFiltersAmount>,
+    pub due_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the invoice's number
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<CustomerFiltersEmail>,
     /// Filter by customer ID
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<CheckoutSessionFiltersCustomer>,
     /// Filter by invoice status
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<InvoiceFiltersStatus>,
+    /// Filter by the ID of the subscription that billed the invoice
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by why the invoice was created
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub billing_reason: Option<InvoiceFiltersBillingReason>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentMethodFilters {
-    /// Filter by the payment method's creation date
+    /// Filter by the payment method's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the customer associated with the payment method
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the payment method's customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<CheckoutSessionFiltersCustomer>,
-    /// Filter by the payment method's active status
+    /// Filter by whether the payment method is active.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<BooleanFilter>,
 }
@@ -1985,61 +2798,57 @@ pub struct PaymentMethodCardCreate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub billing_details: Option<PaymentMethodCreateBillingDetails>,
     pub card: CardDetails,
-    /// Set to `off_session` or `on_session` to activate the payment method for future use.
+    /// Saves the payment method for future payments.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub setup_future_usage: OptionalNullable<SetupFutureUsage>,
+    /// Whether the payment method is offered to the customer at checkout and on invoice payment pages. Defaults to `limited`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub setup_future_usage: Option<SetupFutureUsage>,
+    pub allow_redisplay: Option<PaymentMethodAllowRedisplay>,
 }
 
-/// The payment method holder’s billing details.
+/// Billing details for the payment method.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct PaymentMethodCreateBillingDetails {
-    /// The payment method holder’s name.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The payment method holder’s email address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    /// The payment method holder’s phone number.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
+    /// The billing name.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The billing email address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub email: OptionalNullable<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<PaymentMethodCreateBillingAddress>,
 }
 
-/// The payment method holder’s billing address.
+/// The billing address.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct PaymentMethodCreateBillingAddress {
-    /// The first line of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line1: Option<String>,
-    /// The second line of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line2: Option<String>,
-    /// The city of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub city: Option<String>,
-    /// The state or province of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
-    /// The postal or ZIP code of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub postal_code: Option<String>,
-    /// The country of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub country: Option<CountryCode>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub line1: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub line2: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub city: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub state: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub postal_code: OptionalNullable<String>,
+    /// The country.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub country: OptionalNullable<CountryCode>,
 }
 
-/// The payment method’s card details.
+/// The payment method's card details.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CardDetails {
@@ -2065,39 +2874,20 @@ pub enum SetupFutureUsage {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct PaymentMethodCardEncrypted {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub billing_details: Option<PaymentMethodCreateBillingDetails>,
-    pub card: EncryptedCardDetails,
-    /// Set to `off_session` or `on_session` to activate the payment method for future use.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub setup_future_usage: Option<SetupFutureUsage>,
-}
-
-/// RSA-OAEP encrypted card details. Each field is independently encrypted with the session public key and base64-encoded.
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct EncryptedCardDetails {
-    #[builder(into)]
-    pub encrypted_number: String,
-    #[builder(into)]
-    pub encrypted_expiry: String,
-    #[builder(into)]
-    pub encrypted_cvc: String,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
 pub struct PaymentMethodUsBankAccountCreate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub billing_details: Option<PaymentMethodCreateBillingDetails>,
     pub us_bank_account: UsBankAccountDetails,
-    /// Set to `off_session` or `on_session` to activate the payment method for future use.
+    /// Saves the payment method for future payments.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub setup_future_usage: OptionalNullable<SetupFutureUsage>,
+    /// Whether the payment method is offered to the customer at checkout and on invoice payment pages. Defaults to `limited`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub setup_future_usage: Option<SetupFutureUsage>,
+    pub allow_redisplay: Option<PaymentMethodAllowRedisplay>,
 }
 
-/// The payment method’s US bank account details.
+/// The payment method's US bank account details.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct UsBankAccountDetails {
@@ -2106,115 +2896,132 @@ pub struct UsBankAccountDetails {
     #[builder(into)]
     pub routing_number: String,
     pub account_type: UsBankAccountAccountType,
+    /// Whether the account belongs to a person or a business. Defaults to `individual`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_holder_type: Option<UsBankAccountAccountHolderType>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct PaymentMethodUsBankAccountEncrypted {
+pub struct PaymentMethodApplePayCreate {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub billing_details: Option<PaymentMethodCreateBillingDetails>,
-    pub us_bank_account: EncryptedUsBankAccountDetails,
-    /// Set to `off_session` or `on_session` to activate the payment method for future use.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub setup_future_usage: Option<SetupFutureUsage>,
+    pub apple_pay: ApplePayDetails,
 }
 
-/// RSA-OAEP encrypted bank account details. Sensitive fields are independently encrypted with the session public key and base64-encoded.
+/// The Apple Pay payment token details.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct EncryptedUsBankAccountDetails {
-    #[builder(into)]
-    pub encrypted_account_number: String,
-    #[builder(into)]
-    pub encrypted_routing_number: String,
-    pub account_type: UsBankAccountAccountType,
+pub struct ApplePayDetails {
+    pub payment_data: ApplePayPaymentData,
 }
 
+/// The `paymentData` object from Apple Pay.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct ApplePayPaymentData {
+    #[builder(into)]
+    pub version: String,
+    #[builder(into)]
+    pub data: String,
+    #[builder(into)]
+    pub signature: String,
+    pub header: ApplePayPaymentDataHeader,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentFilters {
-    /// Filter by the payment’s amount.
+    /// Filter by the payment's amount.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<CheckoutSessionFiltersAmount>,
+    pub amount: Option<CheckoutSessionFiltersSubtotal>,
     /// Filter by the amount received.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount_received: Option<CheckoutSessionFiltersAmount>,
+    pub amount_received: Option<CheckoutSessionFiltersSubtotal>,
     /// Filter by the amount refunded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount_refunded: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the payment’s creation date.
+    pub amount_refunded: Option<CheckoutSessionFiltersSubtotal>,
+    /// Filter by the payment's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the payment’s customer.
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the payment's customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<CheckoutSessionFiltersCustomer>,
     /// Filter by whether the payment is disputed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disputed: Option<PaymentFiltersDisputed>,
-    /// Filter by the payment’s invoice.
+    /// Filter by the payment's invoice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invoice: Option<CheckoutSessionFiltersCustomer>,
-    /// Filter by the payment’s checkout session.
+    /// Filter by the payment's checkout session.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session: Option<CheckoutSessionFiltersCustomer>,
-    /// Filter by the payment’s status.
+    /// Filter by the payment's status.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<PaymentFiltersStatus>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct PriceRecurringInput {
+    pub interval: RecurringInterval,
+    /// The number of intervals in each billing period. For example, `interval: month` with `interval_count: 3` bills every three months. Defaults to 1. A billing period can be at most three years.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interval_count: Option<i64>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PriceFilters {
-    /// Filter by the price's creation date
+    /// Filter by the price's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the price's product ID
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the price's product ID.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub product: Option<CheckoutSessionFiltersCustomer>,
-    /// Filter by the price's active status
+    /// Filter by the price's active status.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<BooleanFilter>,
-    /// Filter by the price's amount
+    /// Filter by the price's amount.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the price's description
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<CustomerFiltersEmail>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct ProductFilters {
-    /// Filter by the product's creation date
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
-    /// Filter by the product's name
+    pub amount: Option<CheckoutSessionFiltersSubtotal>,
+    /// Filter by the price's name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<CustomerFiltersEmail>,
-    /// Filter by the product's description
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct ProductFilters {
+    /// Filter by the product's ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the product's creation date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the product's name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<CustomerFiltersEmail>,
+    /// Filter by the product's SKU.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sku: Option<CustomerFiltersEmail>,
+    /// Filter by the product's description.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<CustomerFiltersEmail>,
-    /// Filter by the product's active status
+    /// Filter by the product's active status.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<BooleanFilter>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct RefundExpand {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub payment: Option<CheckoutSessionExpandPayments>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
 pub struct RefundFilters {
     /// Filter by the refund's creation date.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
     /// Filter by the refund's amount.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<CheckoutSessionFiltersAmount>,
+    pub amount: Option<CheckoutSessionFiltersSubtotal>,
     /// Filter by the payment being refunded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payment: Option<CheckoutSessionFiltersCustomer>,
@@ -2228,6 +3035,20 @@ pub struct RefundFilters {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
+pub struct MandateFilters {
+    /// Filter by the bank account the mandate authorizes debits from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment_method: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the customer the bank account belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the mandate's status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<MandateFiltersStatus>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
 pub struct ShippingRateExpand {}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2235,7 +3056,7 @@ pub struct ShippingRateExpand {}
 pub struct ShippingRateFilters {
     /// Filter by the shipping rate's creation date
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
     /// Filter by the shipping rate's active status
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<BooleanFilter>,
@@ -2244,66 +3065,43 @@ pub struct ShippingRateFilters {
     pub display_name: Option<CustomerFiltersEmail>,
     /// Filter by the shipping rate's amount
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<CheckoutSessionFiltersAmount>,
+    pub amount: Option<CheckoutSessionFiltersSubtotal>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub enum StatisticAggregationType {
-    #[serde(rename = "sum")]
-    Sum,
-    #[serde(rename = "average")]
-    Average,
-    #[serde(rename = "count")]
-    Count,
-    #[serde(rename = "min")]
-    Min,
-    #[serde(rename = "max")]
-    Max,
-    #[serde(rename = "median")]
-    Median,
-    #[serde(rename = "percentile_95")]
-    Percentile95,
-    #[serde(rename = "percentile_99")]
-    Percentile99,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
+pub struct SubscriptionExpand {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionExpandCustomer>,
+    /// Items are always included; expand their prices' products.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<SubscriptionExpandItems>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub latest_invoice: Option<CheckoutSessionExpandInvoice>,
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionItemCreate {
+    /// The recurring price to bill.
+    #[builder(into)]
+    pub price: String,
+    /// The quantity to bill. Defaults to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantity: Option<i64>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+/// What happens when the request's charge is declined. Defaults to `allow_incomplete`.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub enum StatisticTimeInterval {
-    #[serde(rename = "1m")]
-    V1m,
-    #[serde(rename = "5m")]
-    V5m,
-    #[serde(rename = "10m")]
-    V10m,
-    #[serde(rename = "15m")]
-    V15m,
-    #[serde(rename = "30m")]
-    V30m,
-    #[serde(rename = "1h")]
-    V1h,
-    #[serde(rename = "2h")]
-    V2h,
-    #[serde(rename = "4h")]
-    V4h,
-    #[serde(rename = "6h")]
-    V6h,
-    #[serde(rename = "12h")]
-    V12h,
-    #[serde(rename = "1d")]
-    V1d,
-    #[serde(rename = "1w")]
-    V1w,
-    #[serde(rename = "1M")]
-    V1M,
-    #[serde(rename = "1q")]
-    V1q,
-    #[serde(rename = "1y")]
-    V1y,
+pub enum SubscriptionPaymentBehavior {
+    #[serde(rename = "allow_incomplete")]
+    AllowIncomplete,
+    #[serde(rename = "error_if_incomplete")]
+    ErrorIfIncomplete,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
@@ -2311,57 +3109,282 @@ pub enum StatisticTimeInterval {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct RequestFilters {
+pub struct SubscriptionItemUpdate {
+    /// The item to change. Omitted, a new item is added.
+    #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub created_at: Option<CheckoutSessionFiltersAmount>,
+    pub id: Option<String>,
+    /// The recurring price to bill. Required for new items. Moving every item to another interval starts a new billing period at `proration_at`.
+    #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub url: Option<CustomerFiltersEmail>,
+    pub price: Option<String>,
+    /// The quantity to bill.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub method: Option<RequestFiltersMethod>,
+    pub quantity: Option<i64>,
+    /// `true` removes the item.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key: Option<CheckoutSessionFiltersCustomer>,
+    pub deleted: Option<bool>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+/// When a change to `items` takes effect. Defaults to `now`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SubscriptionChangeApplyAt {
+    #[serde(rename = "now")]
+    Now,
+    #[serde(rename = "period_end")]
+    PeriodEnd,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+/// How changing `items` mid-period is billed. Defaults to `always_invoice`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SubscriptionProrationBehavior {
+    #[serde(rename = "always_invoice")]
+    AlwaysInvoice,
+    #[serde(rename = "none")]
+    None,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+/// A preview of the invoice a subscription's next renewal will create.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct UpcomingInvoice {
+    /// The object's type.
+    pub object: String,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// The customer who will be billed.
+    pub customer: String,
+    /// The subscription renewing.
+    pub subscription: String,
+    pub billing_reason: InvoiceBillingReason,
+    pub collection_method: InvoiceCollectionMethod,
+    /// The subscription's payment method. When null, the customer's `default_payment_method` is charged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dashboard_user: Option<CheckoutSessionFiltersCustomer>,
+    pub default_payment_method: Option<String>,
+    /// For invoices collected with `send_invoice`, the number of days the customer will have to pay.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<CheckoutSessionFiltersAmount>,
+    pub days_until_due: Option<i64>,
+    pub period: UpcomingInvoicePeriod,
+    /// When the invoice is expected to be charged, as a Unix timestamp in milliseconds. Null for `send_invoice` invoices.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_attempt_at: Option<i64>,
+    /// Where the period's order ships.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shipping_details: Option<ShippingDetails>,
+    /// The taxes applied to each line.
+    pub default_taxes: Vec<InvoiceDefaultTaxesItem>,
+    /// The lines the renewal will bill.
+    pub line_items: Vec<UpcomingInvoiceLineItem>,
+    /// The amount before taxes.
+    pub subtotal: i64,
+    /// The estimated total of all taxes.
+    pub tax_total: i64,
+    /// The estimated total of the renewal invoice.
+    pub total: i64,
+    /// How much of the customer's balance, after any `proration` credit, the renewal would apply. Negative when the customer owes.
+    pub balance_applied: i64,
+    /// What the renewal would bill: `total` less `balance_applied`.
+    pub amount_billed: i64,
+    /// What switching to `items` would credit and charge immediately. Null without `items`, or when the change waits for the renewal. The other fields preview the renewal after the change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration: Option<UpcomingInvoiceProration>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct Stats {
+pub struct UpcomingInvoicePeriod {
+    /// Start of the billed period, as a Unix timestamp in milliseconds.
+    pub start: i64,
+    /// End of the billed period, as a Unix timestamp in milliseconds.
+    pub end: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct UpcomingInvoiceLineItem {
+    pub r#type: LineItemType,
+    /// The quantity billed.
+    pub quantity: f64,
+    /// The name of a line without a product.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// The line's description.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// The unit amount in cents.
+    pub unit_amount: i64,
+    /// The catalog price the line bills, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<String>,
+    /// The product the line bills, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub product: Option<String>,
+    /// The taxes the line will be charged.
+    pub taxes: Vec<InvoiceDefaultTaxesItem>,
+    /// The amount of each of the line's `taxes`.
+    pub tax_amounts: Vec<TaxAmount>,
+    /// The line amount in cents before taxes.
+    pub subtotal: i64,
+    /// The line amount in cents with taxes.
+    pub total: i64,
+    pub period: UpcomingInvoicePeriod,
+    /// The subscription item the line bills, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription_item: Option<String>,
+}
+
+/// What a previewed change to the subscription's items would credit and charge now.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct UpcomingInvoiceProration {
+    /// When the change is prorated from, as a Unix timestamp in milliseconds. Updating with this `proration_at` charges what the preview shows.
+    pub proration_at: i64,
+    /// The unused time a credit note would credit, per invoice line.
+    pub credit_lines: Vec<UpcomingInvoiceProrationCreditLinesItem>,
+    /// What the plan-change invoice would charge.
+    pub charge_lines: Vec<UpcomingInvoiceProrationChargeLinesItem>,
+    /// The total credited, with tax.
+    pub credit_total: i64,
+    /// The total charged, with tax.
+    pub charge_total: i64,
+    /// How much of the customer's balance, including this change's credit, the plan-change invoice would apply. Negative when the customer owes.
+    pub balance_applied: i64,
+    /// What the plan-change invoice would bill now: `charge_total` less `balance_applied`.
+    pub amount_billed: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionFilters {
+    /// Filter by the subscription's creation date
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by the subscribed customer's ID
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customer: Option<CheckoutSessionFiltersCustomer>,
+    /// Filter by the subscription's status
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<SubscriptionFiltersStatus>,
+    /// Filter by when the subscription next renews
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_renewal_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by when the subscription's trial ends
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_end_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by when the subscription was canceled
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canceled_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by when the canceled subscription ended
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended_at: Option<CheckoutSessionFiltersCreatedAt>,
+    /// Filter by why the subscription was canceled
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancellation_reason: Option<SubscriptionFiltersCancellationReason>,
+    /// Filter by the customer's reason for canceling
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancellation_feedback: Option<SubscriptionFiltersCancellationFeedback>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionCancellationDetailsInput {
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub feedback: OptionalNullable<SubscriptionCancellationFeedback>,
+    /// The customer's comment on why they're canceling.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub comment: OptionalNullable<String>,
+}
+
+/// Opens the portal to a specific change, which the customer confirms.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct BillingPortalSessionFlowInput {
+    /// `change_plan` opens the portal to confirm a plan change.
+    #[builder(into)]
+    pub r#type: String,
+    /// The customer's subscription to change.
+    #[builder(into)]
+    pub subscription: String,
+    /// The recurring price to switch to, which can be any of your recurring prices. Defaults to the current one.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<String>,
+    /// The quantity to switch to. Defaults to the current one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantity: Option<i64>,
+    /// How a change that takes effect now is billed. Defaults to `always_invoice`, or `none` for a downgrade when your billing portal applies downgrades without credit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration_behavior: Option<SubscriptionProrationBehavior>,
+    /// When the change takes effect. Defaults to `now` for an upgrade and to your billing portal setting for a downgrade. A trialing subscription always changes now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub apply_at: Option<SubscriptionChangeApplyAt>,
+}
+
+/// A one-time link that signs a customer in to the billing portal.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct BillingPortalSession {
+    /// The object's type.
     pub object: String,
-    pub stats: Vec<Vec<StatsStatsItemItem>>,
+    /// `true` if the object is live, or `false` if it's in a sandbox.
+    pub live: bool,
+    /// Unique identifier for the object.
+    pub id: String,
+    /// When the object was created, in milliseconds since the Unix epoch.
+    pub created_at: i64,
+    /// The customer the session signs in.
+    pub customer: String,
+    /// The subscription the portal opens to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<String>,
+    /// The page the portal links back to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub return_url: Option<String>,
+    /// The change the portal opens to, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flow: Option<BillingPortalSessionFlow>,
+    /// The link that signs the customer in to the portal. It works once, until `expires_at`.
+    pub url: String,
+    /// When `url` expires if unused, as a Unix timestamp in milliseconds.
+    pub expires_at: i64,
+}
+
+/// The change a billing portal session opens to.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct BillingPortalSessionFlow {
+    /// `change_plan` opens the portal to confirm a plan change.
+    pub r#type: String,
+    /// The subscription to change.
+    pub subscription: String,
+    /// The price to switch to, or `null` to keep the current one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<String>,
+    /// The quantity to switch to, or `null` to keep the current one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quantity: Option<i64>,
+    /// How a change that takes effect now is billed, or `null` for the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration_behavior: Option<SubscriptionProrationBehavior>,
+    /// When the change takes effect, or `null` for the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub apply_at: Option<SubscriptionChangeApplyAt>,
 }
 
 // --- Hoisted (anonymous) types ---
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct AddressAutocompleteSuggestionComponentsCountry {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct AddressAutocompleteSuggestionComponents {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub country: Option<AddressAutocompleteSuggestionComponentsCountry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub region: Option<AddressAutocompleteSuggestionComponentsCountry>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub postal_code: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub district: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub place: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub locality: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub address: Option<String>,
-}
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
@@ -2392,6 +3415,14 @@ pub enum CheckoutSessionExpandInvoice {
 pub enum CheckoutSessionExpandLineItems {
     Bool(bool),
     LineItemExpand(Box<LineItemExpand>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CheckoutSessionExpandDiscounts {
+    Bool(bool),
+    AppliedDiscountExpand(Box<AppliedDiscountExpand>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2467,7 +3498,7 @@ pub enum LineItemExpandPrice {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum LineItemExpandDiscounts {
+pub enum AppliedDiscountExpandDiscount {
     Bool(bool),
     DiscountExpand(Box<DiscountExpand>),
 }
@@ -2475,20 +3506,22 @@ pub enum LineItemExpandDiscounts {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionDualPricing {
-    /// The dual pricing rate as a percentage. For example, `3` represents 3%. This rate is applied only when the payment method type is `card`.
-    pub rate: i64,
+    /// The percentage card payments add, such as `3` for 3%.
+    pub rate: f64,
+    /// The amount left to pay at the card price, in cents.
+    pub amount_remaining: i64,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionClientDetails {
-    /// A unique fingerprint identifying the client device or browser.
+    /// A fingerprint of the customer's browser.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fingerprint: Option<String>,
-    /// The IP address of the client that initiated the checkout session.
+    /// The customer's IP address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ip_address: Option<String>,
-    /// The type of device the client used to initiate the checkout session.
+    /// The customer's device type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_type: Option<SessionDeviceType>,
 }
@@ -2496,13 +3529,13 @@ pub struct CheckoutSessionClientDetails {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionCustomerDetails {
-    /// The customer‘s email address.
+    /// The customer's email address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
-    /// The customer‘s full name or business name.
+    /// The customer's full name or business name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// The customer‘s phone number.
+    /// The customer's phone number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phone: Option<String>,
 }
@@ -2510,27 +3543,16 @@ pub struct CheckoutSessionCustomerDetails {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionShippingCost {
+    /// Expandable. The selected shipping rate.
     pub shipping_rate: Expandable<ShippingRate>,
-    pub amount_total: i64,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct CheckoutSessionShippingDetails {
-    /// The shipping recipient’s name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The shipping recipient’s phone number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
-    /// The shipping address.
-    pub address: Address,
+    /// The shipping cost, in cents.
+    pub amount: i64,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionBillingDetails {
-    /// The billing contact’s name.
+    /// The billing name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// The billing address.
@@ -2540,10 +3562,20 @@ pub struct CheckoutSessionBillingDetails {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CheckoutSessionShippingOptionsItem {
-    /// The total cost for this shipping option, in cents.
+    /// The option's shipping cost, in cents.
     pub shipping_amount: i64,
-    /// Expandable. The shipping rate to use.
+    /// The shipping rate.
     pub shipping_rate: Expandable<ShippingRate>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionSubscriptionData {
+    /// The days of free trial the subscription starts with, from when the session completes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_period_days: Option<i64>,
+    /// Metadata for the subscription the session creates.
+    pub metadata: Metadata,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2553,6 +3585,8 @@ pub enum CheckoutSessionPaymentMethodTypesItem {
     Card,
     #[serde(rename = "us_bank_account")]
     UsBankAccount,
+    #[serde(rename = "apple_pay")]
+    ApplePay,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
@@ -2561,9 +3595,9 @@ pub enum CheckoutSessionPaymentMethodTypesItem {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct ShippingRateDeliveryEstimateMaximum {
-    /// A unit of time.
+    /// The unit of `value`.
     pub unit: DeliveryEstimateUnit,
-    /// Must be greater than 0.
+    /// The number of `unit`s.
     pub value: i64,
 }
 
@@ -2576,6 +3610,23 @@ pub struct ShippingRateDeliveryEstimate {
     /// The lower bound of the estimated range, inclusive.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minimum: Option<ShippingRateDeliveryEstimateMaximum>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct PaymentFees {
+    /// The interchange fee set by the card network.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interchange: Option<i64>,
+    /// The fee for a chargeback on the payment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chargeback: Option<i64>,
+    /// The platform fee.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform: Option<i64>,
+    /// The total of the payment's fees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<i64>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2593,39 +3644,49 @@ pub enum PaymentCaptureMethod {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentPaymentError {
-    /// The error message. This message can be shown to the customer.
+    /// A message about the failure that's safe to show the customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     /// The parameter that caused the error.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub param: Option<String>,
-    /// The decline code from the issuer.
+    /// Why the payment was declined, as a decline code (/api/decline-codes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<PaymentDeclineCode>,
-    /// The decline code from the payment network.
+    /// The decline code from the card network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub network_decline_code: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
+pub struct PaymentAchReturn {
+    /// The Nacha return code, such as `R01`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub return_code: Option<String>,
+    /// When the debit was returned.
+    pub returned_at: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
 pub struct PaymentMethodBillingDetailsAddress {
-    /// The address city.
+    /// The city.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub city: Option<String>,
-    /// The address country.
+    /// The country.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub country: Option<CountryCode>,
     /// The first line of the address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line1: Option<String>,
-    /// The second line of the address (e.g. unit or floor number).
+    /// The second line of the address, such as a unit or floor.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line2: Option<String>,
-    /// The address postal code.
+    /// The postal or ZIP code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub postal_code: Option<String>,
-    /// The address state.
+    /// The state or province.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<String>,
 }
@@ -2633,18 +3694,19 @@ pub struct PaymentMethodBillingDetailsAddress {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentMethodBillingDetails {
-    /// The cardholder’s billing address.
+    /// The billing address.
     pub address: PaymentMethodBillingDetailsAddress,
-    /// The cardholder’s name.
+    /// The billing name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// The cardholder’s email address.
+    /// The billing email address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
-    /// The cardholder’s phone number.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct PaymentMethodApplePay {}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
@@ -2665,13 +3727,13 @@ pub enum CardChecksAddressLine1 {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CardChecks {
-    /// The AVS status for the street address number
+    /// The street address check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address_line_1: Option<CardChecksAddressLine1>,
-    /// The AVS status for the postal code
+    /// The postal code check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address_postal_code: Option<CardChecksAddressLine1>,
-    /// The CVC verification status
+    /// The CVC check.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cvc: Option<CardChecksAddressLine1>,
 }
@@ -2699,6 +3761,18 @@ pub enum UsBankAccountAccountType {
     Checking,
     #[serde(rename = "savings")]
     Savings,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum UsBankAccountAccountHolderType {
+    #[serde(rename = "individual")]
+    Individual,
+    #[serde(rename = "company")]
+    Company,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
@@ -2755,94 +3829,94 @@ pub enum DisputeEvidenceWinReason {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct DisputeEvidence {
-    /// Server or user activity logs demonstrating customer access or download of the purchased digital service or product. Include IP addresses, timestamps, and detailed recorded activity.
+    /// Activity logs showing the customer accessed or downloaded the digital product or service.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub access_activity_log: Option<String>,
-    /// The billing address provided by the customer.
+    /// The customer's billing address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub billing_address: Option<String>,
-    /// Expandable. Your subscription cancellation policy, as presented to the customer.
+    /// Expandable. Your cancellation policy, as shown to the customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancellation_policy: Option<Expandable<File>>,
-    /// Explanation of how and when the customer was shown your refund or cancellation policy before purchase.
+    /// How and when the customer was shown your cancellation policy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancellation_policy_disclosure: Option<String>,
-    /// Justification for why the customer's subscription was not canceled.
+    /// Why the customer's subscription wasn't canceled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cancellation_rebuttal: Option<String>,
-    /// Expandable. Relevant communication with the customer, such as emails proving product receipt, usage, or satisfaction.
+    /// Expandable. Communication with the customer, such as emails showing they received or used the product.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_communication: Option<Expandable<File>>,
-    /// The customer's email address.
+    /// The customer's email.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_email: Option<String>,
     /// The customer's name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_name: Option<String>,
-    /// The IP address used by the customer during the purchase.
+    /// The customer's IP address at purchase.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_purchase_ip: Option<String>,
-    /// Expandable. Document or contract displaying the customer's signature.
+    /// Expandable. A document or contract the customer signed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_signature: Option<Expandable<File>>,
-    /// Expandable. Documentation uniquely identifying the prior charge, such as a receipt or shipping label. Pair with a similar document from the disputed payment to prove that transactions are separate.
+    /// Expandable. A document identifying the earlier charge, such as a receipt or shipping label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duplicate_charge_documentation: Option<Expandable<File>>,
-    /// Explanation of the differences between the disputed charge and the apparent duplicate prior charge.
+    /// How the disputed charge differs from the earlier one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duplicate_charge_explanation: Option<String>,
-    /// The payment ID for the prior charge that appears to be a duplicate of the disputed charge.
+    /// Expandable. The earlier payment the disputed charge appears to duplicate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duplicate_payment: Option<Expandable<Payment>>,
-    /// Category of product or service purchased.
+    /// The kind of product or service sold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub product_category: Option<DisputeEvidenceProductCategory>,
-    /// Description of the product or service sold.
+    /// The product or service sold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub product_description: Option<String>,
-    /// Expandable. Receipt or message sent to the customer notifying them of the charge.
+    /// Expandable. The receipt sent to the customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub receipt: Option<Expandable<File>>,
     /// Expandable. Your refund policy, as shown to the customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refund_policy: Option<Expandable<File>>,
-    /// Documentation showing the customer was presented with your refund policy before purchase.
+    /// How and when the customer was shown your refund policy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refund_policy_disclosure: Option<String>,
-    /// Justification for why the customer is not entitled to a refund.
+    /// Why the customer isn't owed a refund.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refund_refusal_explanation: Option<String>,
-    /// Date the customer received or began receiving the purchased service, in a clear human-readable format.
+    /// When the customer received or started receiving the service.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service_date: Option<String>,
-    /// Expandable. Proof of service provided to the customer, such as a signed contract or work order.
+    /// Expandable. Proof the service was provided, such as a signed contract or work order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub service_documentation: Option<Expandable<File>>,
-    /// The address to which a physical product was shipped. Include complete address information when possible.
+    /// The address the product was shipped to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shipping_address: Option<String>,
-    /// The delivery service(s) used to ship the physical product. Separate multiple carriers with commas.
+    /// The carriers that shipped the product, separated by commas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shipping_carrier: Option<String>,
-    /// Date the physical product began its route to the shipping address, in a clear human-readable format.
+    /// When the product shipped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shipping_date: Option<String>,
-    /// Expandable. Proof of product shipment to the customer's provided address, such as a shipment receipt or shipping label. Should show the full shipping address if possible.
+    /// Expandable. Proof the product shipped to the customer's address, such as a shipping label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shipping_documentation: Option<Expandable<File>>,
-    /// Tracking number(s) for the physical product from the delivery service. Separate multiple numbers with commas.
+    /// The shipment's tracking numbers, separated by commas.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shipping_tracking_number: Option<String>,
-    /// Expandable. Your terms and conditions, as presented to the customer.
+    /// Expandable. Your terms and conditions, as shown to the customer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terms_and_conditions: Option<Expandable<File>>,
-    /// Expandable. Any additional evidence or statements.
+    /// Expandable. Any other evidence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uncategorized_file: Option<Expandable<File>>,
-    /// Any additional evidence or statements in text form.
+    /// Any other evidence, as text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uncategorized_text: Option<String>,
-    /// The reason you should win this dispute.
+    /// Why you should win the dispute.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub win_reason: Option<DisputeEvidenceWinReason>,
 }
@@ -2850,11 +3924,23 @@ pub struct DisputeEvidence {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct DisputeEvidenceDetails {
-    /// The deadline by which you must respond to the dispute.
+    /// When your response is due.
     pub due_by: i64,
-    /// The date the dispute was submitted.
+    /// When the evidence was submitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub submitted_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum DisputePaymentMethodDetailsType {
+    #[serde(rename = "card")]
+    Card,
+    #[serde(rename = "us_bank_account")]
+    UsBankAccount,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2872,7 +3958,7 @@ pub enum DisputePaymentMethodDetailsCardCaseType {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct DisputePaymentMethodDetailsCard {
-    /// Whether the dispute is an inquiry (retrieval) or a chargeback.
+    /// Whether the dispute is an inquiry or a chargeback.
     pub case_type: DisputePaymentMethodDetailsCardCaseType,
     /// The reason code from the card network.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2881,17 +3967,41 @@ pub struct DisputePaymentMethodDetailsCard {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
+pub struct DisputePaymentMethodDetailsUsBankAccount {
+    /// The Nacha return code, such as `R10`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub return_code: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
 pub struct DisputePaymentMethodDetails {
-    pub card: DisputePaymentMethodDetailsCard,
+    /// `us_bank_account` for a bank debit returned after it succeeded. These disputes are created `lost` and take no evidence.
+    pub r#type: DisputePaymentMethodDetailsType,
+    /// The card dispute, when `type` is `card`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card: Option<DisputePaymentMethodDetailsCard>,
+    /// The returned debit, when `type` is `us_bank_account`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub us_bank_account: Option<DisputePaymentMethodDetailsUsBankAccount>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct InvoiceDefaultTaxesItem {
-    /// The tax percentage out of 100.
-    pub percentage: i64,
-    /// The display name for the tax (e.g., 'CA Sales Tax').
+    /// The tax rate as a percentage.
+    pub percentage: f64,
+    /// The tax's name, such as "CA Sales Tax".
     pub display_name: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct LineItemPeriod {
+    /// Start of the billed period, as a Unix timestamp in milliseconds.
+    pub start: i64,
+    /// End of the billed period, as a Unix timestamp in milliseconds.
+    pub end: i64,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2899,6 +4009,8 @@ pub struct InvoiceDefaultTaxesItem {
 pub enum PriceType {
     #[serde(rename = "one_time")]
     OneTime,
+    #[serde(rename = "recurring")]
+    Recurring,
     /// A value not known to this version of the SDK.
     #[serde(untagged)]
     Unknown(String),
@@ -2906,17 +4018,58 @@ pub enum PriceType {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct CheckoutSessionFiltersAmountV3 {
+pub struct ProductSource {
+    pub r#type: String,
+    /// The Shopify product variant ID.
+    pub external_id: String,
+    /// The Shopify product ID.
+    pub parent_external_id: String,
+    /// The Shopify store's domain.
+    pub store_domain: String,
+    /// Whether the store is connected to Bias.
+    pub connected: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum AppliedDiscountTarget {
+    #[serde(rename = "line_items")]
+    LineItems,
+    #[serde(rename = "shipping")]
+    Shipping,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionFiltersSubtotalV3 {
     pub or: Vec<NumberFilter>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum CheckoutSessionFiltersAmount {
-    I64(i64),
+pub enum CheckoutSessionFiltersSubtotal {
+    F64(f64),
     NumberFilter(Box<NumberFilter>),
-    CheckoutSessionFiltersAmountV3(Box<CheckoutSessionFiltersAmountV3>),
+    CheckoutSessionFiltersSubtotalV3(Box<CheckoutSessionFiltersSubtotalV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionFiltersCreatedAtV3 {
+    pub or: Vec<TimestampFilter>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CheckoutSessionFiltersCreatedAt {
+    I64(i64),
+    TimestampFilter(Box<TimestampFilter>),
+    CheckoutSessionFiltersCreatedAtV3(Box<CheckoutSessionFiltersCreatedAtV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -2951,6 +4104,150 @@ pub enum CheckoutSessionFiltersCustomer {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
+pub struct CheckoutSessionFiltersStatusV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<SessionStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<SessionStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<SessionStatus>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<SessionStatus>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionFiltersStatusV3 {
+    pub or: Vec<CheckoutSessionFiltersStatusV2>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CheckoutSessionFiltersStatus {
+    SessionStatus(Box<SessionStatus>),
+    CheckoutSessionFiltersStatusV2(Box<CheckoutSessionFiltersStatusV2>),
+    CheckoutSessionFiltersStatusV3(Box<CheckoutSessionFiltersStatusV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionFiltersModeV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<SessionMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<SessionMode>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<SessionMode>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<SessionMode>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CheckoutSessionFiltersModeV3 {
+    pub or: Vec<CheckoutSessionFiltersModeV2>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CheckoutSessionFiltersMode {
+    SessionMode(Box<SessionMode>),
+    CheckoutSessionFiltersModeV2(Box<CheckoutSessionFiltersModeV2>),
+    CheckoutSessionFiltersModeV3(Box<CheckoutSessionFiltersModeV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct ShippingAddressCollectionInputV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allowed_countries: Option<Vec<CountryCode>>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ShippingAddressCollectionInput {
+    Bool(bool),
+    ShippingAddressCollectionInputV2(Box<ShippingAddressCollectionInputV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct BillingDetailsCollectionInputV2 {
+    /// Whether checkout collects the billing name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<bool>,
+    /// Whether checkout collects the full billing address. Card payments collect the billing country and postal code either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum BillingDetailsCollectionInput {
+    Bool(bool),
+    BillingDetailsCollectionInputV2(Box<BillingDetailsCollectionInputV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CreditNoteLineItemCreateV1TaxesItem {
+    pub percentage: f64,
+    #[builder(into)]
+    pub display_name: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CreditNoteLineItemCreateV1 {
+    /// The line's display name.
+    #[builder(into)]
+    pub name: String,
+    /// The line's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The unit amount to credit in cents, before tax.
+    pub unit_amount: i64,
+    /// The quantity to credit.
+    pub quantity: f64,
+    /// The line's taxes. Defaults to the credit note's `default_taxes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CreditNoteLineItemCreateV2 {
+    /// The invoice line item to credit. Its tax is credited in proportion.
+    #[builder(into)]
+    pub line_item: String,
+    /// The amount to credit in cents, before tax. Defaults to what's left to credit on the line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<i64>,
+    /// The line's description. Defaults to the invoice line's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CreditNoteLineItemCreate {
+    CreditNoteLineItemCreateV1(Box<CreditNoteLineItemCreateV1>),
+    CreditNoteLineItemCreateV2(Box<CreditNoteLineItemCreateV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
 pub struct CreditNoteFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub eq: Option<CreditNoteStatus>,
@@ -2979,7 +4276,88 @@ pub enum CreditNoteFiltersStatus {
     CreditNoteFiltersStatusV3(Box<CreditNoteFiltersStatusV3>),
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CustomerBalanceTransactionExpandRefund {
+    Bool(bool),
+    RefundExpand(Box<RefundExpand>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct RefundFees {
+    /// The interchange credited back for the refund.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interchange: Option<i64>,
+    /// The platform fee.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platform: Option<i64>,
+    /// The total of the refund's fees.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<i64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionFiltersTypeV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<CustomerBalanceTransactionType>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<CustomerBalanceTransactionType>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<CustomerBalanceTransactionType>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<CustomerBalanceTransactionType>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionFiltersTypeV3 {
+    pub or: Vec<CustomerBalanceTransactionFiltersTypeV2>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CustomerBalanceTransactionFiltersType {
+    CustomerBalanceTransactionType(Box<CustomerBalanceTransactionType>),
+    CustomerBalanceTransactionFiltersTypeV2(Box<CustomerBalanceTransactionFiltersTypeV2>),
+    CustomerBalanceTransactionFiltersTypeV3(Box<CustomerBalanceTransactionFiltersTypeV3>),
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct ShippingDetailsInputAddress {
+    /// The first line of the address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub line1: OptionalNullable<String>,
+    /// The second line of the address, such as a unit or floor.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub line2: OptionalNullable<String>,
+    /// The city.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub city: OptionalNullable<String>,
+    /// The state or province.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub state: OptionalNullable<String>,
+    /// The postal or ZIP code.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub postal_code: OptionalNullable<String>,
+    /// The country.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub country: OptionalNullable<CountryCode>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct CustomerFiltersEmailV3 {
     pub or: Vec<StringFilter>,
@@ -2994,7 +4372,22 @@ pub enum CustomerFiltersEmail {
     CustomerFiltersEmailV3(Box<CustomerFiltersEmailV3>),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct BooleanFilterV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum BooleanFilter {
+    Bool(bool),
+    BooleanFilterV2(Box<BooleanFilterV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct DisputeFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3009,7 +4402,7 @@ pub struct DisputeFiltersStatusV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct DisputeFiltersStatusV3 {
     pub or: Vec<DisputeFiltersStatusV2>,
@@ -3043,19 +4436,13 @@ pub enum RequestExpandApiKey {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum RequestExpandDashboardUser {
-    Bool(bool),
-    Value(serde_json::Value),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
 pub enum EventPreviousState {
     CheckoutSession(Box<CheckoutSession>),
     CreditNote(Box<CreditNote>),
     Customer(Box<Customer>),
+    CustomerBalanceTransaction(Box<CustomerBalanceTransaction>),
     Discount(Box<Discount>),
+    AppliedDiscount(Box<AppliedDiscount>),
     Dispute(Box<Dispute>),
     File(Box<File>),
     Invoice(Box<Invoice>),
@@ -3065,6 +4452,56 @@ pub enum EventPreviousState {
     Product(Box<Product>),
     Refund(Box<Refund>),
     ShippingRate(Box<ShippingRate>),
+    Subscription(Box<Subscription>),
+    Mandate(Box<Mandate>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionPendingChangeItemsItem {
+    /// The price the item renews at.
+    pub price: String,
+    /// The quantity the item renews at.
+    pub quantity: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum MandateType {
+    #[serde(rename = "multi_use")]
+    MultiUse,
+    #[serde(rename = "single_use")]
+    SingleUse,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum MandateCustomerAcceptanceType {
+    #[serde(rename = "online")]
+    Online,
+    #[serde(rename = "offline")]
+    Offline,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct MandateCustomerAcceptance {
+    /// `online` if the customer accepted on a website or app, or `offline` if you collected the authorization another way, such as in writing.
+    pub r#type: MandateCustomerAcceptanceType,
+    /// When the customer authorized the debits.
+    pub accepted_at: i64,
+    /// The customer's IP address, for `online` acceptance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ip_address: Option<String>,
+    /// The customer's browser user agent, for `online` acceptance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_agent: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -3090,7 +4527,9 @@ pub enum RequestMethod {
 pub struct RequestRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<std::collections::HashMap<String, serde_json::Value>>,
+    /// The request headers, without `Authorization` or `Cookie`.
     pub headers: std::collections::HashMap<String, serde_json::Value>,
+    /// The IP address the request came from.
     pub ip: String,
 }
 
@@ -3101,26 +4540,19 @@ pub struct RequestResponse {
     pub body: Option<std::collections::HashMap<String, serde_json::Value>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub headers: Option<std::collections::HashMap<String, serde_json::Value>>,
+    /// The HTTP status code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<i64>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum RequestDashboardUser {
-    String(String),
-    Value(serde_json::Value),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct EventContext {
-    /// The email address the document was sent to.
+    /// The email address the invoice was sent to.
     pub recipient_email: String,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct EventFiltersObjectV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3135,7 +4567,7 @@ pub struct EventFiltersObjectV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct EventFiltersObjectV3 {
     pub or: Vec<EventFiltersObjectV2>,
@@ -3150,7 +4582,7 @@ pub enum EventFiltersObject {
     EventFiltersObjectV3(Box<EventFiltersObjectV3>),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct EventFiltersTypeV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3165,7 +4597,7 @@ pub struct EventFiltersTypeV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct EventFiltersTypeV3 {
     pub or: Vec<EventFiltersTypeV2>,
@@ -3210,7 +4642,7 @@ pub enum FileFiltersPurpose {
     FileFiltersPurposeV3(Box<FileFiltersPurposeV3>),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct InvoiceFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3225,7 +4657,7 @@ pub struct InvoiceFiltersStatusV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct InvoiceFiltersStatusV3 {
     pub or: Vec<InvoiceFiltersStatusV2>,
@@ -3240,19 +4672,34 @@ pub enum InvoiceFiltersStatus {
     InvoiceFiltersStatusV3(Box<InvoiceFiltersStatusV3>),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct BooleanFilterV2 {
+pub struct InvoiceFiltersBillingReasonV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub eq: Option<bool>,
+    pub eq: Option<InvoiceBillingReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<InvoiceBillingReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<InvoiceBillingReason>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<InvoiceBillingReason>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct InvoiceFiltersBillingReasonV3 {
+    pub or: Vec<InvoiceFiltersBillingReasonV2>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum BooleanFilter {
-    Bool(bool),
-    BooleanFilterV2(Box<BooleanFilterV2>),
+pub enum InvoiceFiltersBillingReason {
+    InvoiceBillingReason(Box<InvoiceBillingReason>),
+    InvoiceFiltersBillingReasonV2(Box<InvoiceFiltersBillingReasonV2>),
+    InvoiceFiltersBillingReasonV3(Box<InvoiceFiltersBillingReasonV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -3260,12 +4707,32 @@ pub enum BooleanFilter {
 #[non_exhaustive]
 pub enum PaymentMethodCreate {
     PaymentMethodCardCreate(Box<PaymentMethodCardCreate>),
-    PaymentMethodCardEncrypted(Box<PaymentMethodCardEncrypted>),
     PaymentMethodUsBankAccountCreate(Box<PaymentMethodUsBankAccountCreate>),
-    PaymentMethodUsBankAccountEncrypted(Box<PaymentMethodUsBankAccountEncrypted>),
+    PaymentMethodApplePayCreate(Box<PaymentMethodApplePayCreate>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct ApplePayPaymentDataHeader {
+    #[builder(into)]
+    #[serde(rename = "ephemeralPublicKey")]
+    pub ephemeral_public_key: String,
+    #[builder(into)]
+    #[serde(rename = "publicKeyHash")]
+    pub public_key_hash: String,
+    #[builder(into)]
+    #[serde(rename = "transactionId")]
+    pub transaction_id: String,
+    #[builder(into)]
+    #[serde(
+        rename = "applicationData",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub application_data: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentFiltersDisputedV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3280,7 +4747,7 @@ pub struct PaymentFiltersDisputedV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentFiltersDisputedV3 {
     pub or: Vec<PaymentFiltersDisputedV2>,
@@ -3295,7 +4762,7 @@ pub enum PaymentFiltersDisputed {
     PaymentFiltersDisputedV3(Box<PaymentFiltersDisputedV3>),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3310,7 +4777,7 @@ pub struct PaymentFiltersStatusV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct PaymentFiltersStatusV3 {
     pub or: Vec<PaymentFiltersStatusV2>,
@@ -3325,7 +4792,7 @@ pub enum PaymentFiltersStatus {
     PaymentFiltersStatusV3(Box<PaymentFiltersStatusV3>),
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct RefundFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3340,7 +4807,7 @@ pub struct RefundFiltersStatusV2 {
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
 pub struct RefundFiltersStatusV3 {
     pub or: Vec<RefundFiltersStatusV2>,
@@ -3357,638 +4824,329 @@ pub enum RefundFiltersStatus {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct StatisticQueryV1FiltersV2 {
-    pub or: Vec<PaymentFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV1FiltersV3AndItem {
-    PaymentFilters(Box<PaymentFilters>),
-    StatisticQueryV1FiltersV2(Box<StatisticQueryV1FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV1FiltersV3 {
-    pub and: Vec<StatisticQueryV1FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV1Filters {
-    PaymentFilters(Box<PaymentFilters>),
-    StatisticQueryV1FiltersV2(Box<StatisticQueryV1FiltersV2>),
-    StatisticQueryV1FiltersV3(Box<StatisticQueryV1FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub enum StatisticQueryV1AggregationField {
-    #[serde(rename = "created_at")]
-    CreatedAt,
-    #[serde(rename = "amount")]
-    Amount,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV1Aggregation {
-    pub field: StatisticQueryV1AggregationField,
-    pub r#type: StatisticAggregationType,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV1GroupByTime {
-    pub interval: StatisticTimeInterval,
+pub struct MandateCustomerAcceptanceInputV1 {
+    /// The customer accepted on your website or app.
     #[builder(into)]
+    pub r#type: String,
+    /// When the customer authorized the debits. Defaults to now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub timezone: Option<String>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV1GroupBy {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub time: Option<StatisticQueryV1GroupByTime>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub enum StatisticQueryV1FillMissing {
-    #[serde(rename = "zero")]
-    Zero,
-    #[serde(rename = "null")]
-    Null,
-    #[serde(rename = "previous")]
-    Previous,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV1 {
+    pub accepted_at: Option<i64>,
+    /// The customer's IP address when they authorized the debits.
     #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV1Filters>,
-    pub aggregation: StatisticQueryV1Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV2FiltersV2 {
-    pub or: Vec<CustomerFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV2FiltersV3AndItem {
-    CustomerFilters(Box<CustomerFilters>),
-    StatisticQueryV2FiltersV2(Box<StatisticQueryV2FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV2FiltersV3 {
-    pub and: Vec<StatisticQueryV2FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV2Filters {
-    CustomerFilters(Box<CustomerFilters>),
-    StatisticQueryV2FiltersV2(Box<StatisticQueryV2FiltersV2>),
-    StatisticQueryV2FiltersV3(Box<StatisticQueryV2FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub enum StatisticQueryV2AggregationField {
-    #[serde(rename = "created_at")]
-    CreatedAt,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV2Aggregation {
-    pub field: StatisticQueryV2AggregationField,
-    pub r#type: StatisticAggregationType,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV2 {
+    pub ip_address: String,
+    /// The customer's browser user agent when they authorized the debits.
     #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV2Filters>,
-    pub aggregation: StatisticQueryV2Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
+    pub user_agent: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct StatisticQueryV3FiltersV2 {
-    pub or: Vec<DisputeFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV3FiltersV3AndItem {
-    DisputeFilters(Box<DisputeFilters>),
-    StatisticQueryV3FiltersV2(Box<StatisticQueryV3FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV3FiltersV3 {
-    pub and: Vec<StatisticQueryV3FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV3Filters {
-    DisputeFilters(Box<DisputeFilters>),
-    StatisticQueryV3FiltersV2(Box<StatisticQueryV3FiltersV2>),
-    StatisticQueryV3FiltersV3(Box<StatisticQueryV3FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV3 {
+pub struct MandateCustomerAcceptanceInputV2 {
+    /// You collected the authorization another way, such as in writing.
     #[builder(into)]
-    pub object: String,
+    pub r#type: String,
+    /// When the customer authorized the debits. Defaults to now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV3Filters>,
-    pub aggregation: StatisticQueryV1Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV4FiltersV2 {
-    pub or: Vec<RefundFilters>,
+    pub accepted_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum StatisticQueryV4FiltersV3AndItem {
-    RefundFilters(Box<RefundFilters>),
-    StatisticQueryV4FiltersV2(Box<StatisticQueryV4FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV4FiltersV3 {
-    pub and: Vec<StatisticQueryV4FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV4Filters {
-    RefundFilters(Box<RefundFilters>),
-    StatisticQueryV4FiltersV2(Box<StatisticQueryV4FiltersV2>),
-    StatisticQueryV4FiltersV3(Box<StatisticQueryV4FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV4 {
-    #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV4Filters>,
-    pub aggregation: StatisticQueryV1Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV5FiltersV2 {
-    pub or: Vec<InvoiceFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV5FiltersV3AndItem {
-    InvoiceFilters(Box<InvoiceFilters>),
-    StatisticQueryV5FiltersV2(Box<StatisticQueryV5FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV5FiltersV3 {
-    pub and: Vec<StatisticQueryV5FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV5Filters {
-    InvoiceFilters(Box<InvoiceFilters>),
-    StatisticQueryV5FiltersV2(Box<StatisticQueryV5FiltersV2>),
-    StatisticQueryV5FiltersV3(Box<StatisticQueryV5FiltersV3>),
+pub enum MandateCustomerAcceptanceInput {
+    MandateCustomerAcceptanceInputV1(Box<MandateCustomerAcceptanceInputV1>),
+    MandateCustomerAcceptanceInputV2(Box<MandateCustomerAcceptanceInputV2>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub enum StatisticQueryV5AggregationField {
-    #[serde(rename = "created_at")]
-    CreatedAt,
-    #[serde(rename = "total")]
-    Total,
-    #[serde(rename = "subtotal")]
-    Subtotal,
-    #[serde(rename = "amount_paid")]
-    AmountPaid,
-    #[serde(rename = "amount_billed")]
-    AmountBilled,
-    #[serde(rename = "due_at")]
-    DueAt,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV5Aggregation {
-    pub field: StatisticQueryV5AggregationField,
-    pub r#type: StatisticAggregationType,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV5 {
-    #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
+pub struct MandateFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV5Filters>,
-    pub aggregation: StatisticQueryV5Aggregation,
+    pub eq: Option<MandateStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
+    pub not_eq: Option<MandateStatus>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV6FiltersV2 {
-    pub or: Vec<ProductFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV6FiltersV3AndItem {
-    ProductFilters(Box<ProductFilters>),
-    StatisticQueryV6FiltersV2(Box<StatisticQueryV6FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV6FiltersV3 {
-    pub and: Vec<StatisticQueryV6FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV6Filters {
-    ProductFilters(Box<ProductFilters>),
-    StatisticQueryV6FiltersV2(Box<StatisticQueryV6FiltersV2>),
-    StatisticQueryV6FiltersV3(Box<StatisticQueryV6FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV6 {
-    #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
+    pub r#in: Option<Vec<MandateStatus>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV6Filters>,
-    pub aggregation: StatisticQueryV2Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV7FiltersV2 {
-    pub or: Vec<EventFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV7FiltersV3AndItem {
-    EventFilters(Box<EventFilters>),
-    StatisticQueryV7FiltersV2(Box<StatisticQueryV7FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV7FiltersV3 {
-    pub and: Vec<StatisticQueryV7FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV7Filters {
-    EventFilters(Box<EventFilters>),
-    StatisticQueryV7FiltersV2(Box<StatisticQueryV7FiltersV2>),
-    StatisticQueryV7FiltersV3(Box<StatisticQueryV7FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV7 {
-    #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV7Filters>,
-    pub aggregation: StatisticQueryV2Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV8FiltersV2 {
-    pub or: Vec<RequestFilters>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV8FiltersV3AndItem {
-    RequestFilters(Box<RequestFilters>),
-    StatisticQueryV8FiltersV2(Box<StatisticQueryV8FiltersV2>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV8FiltersV3 {
-    pub and: Vec<StatisticQueryV8FiltersV3AndItem>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQueryV8Filters {
-    RequestFilters(Box<RequestFilters>),
-    StatisticQueryV8FiltersV2(Box<StatisticQueryV8FiltersV2>),
-    StatisticQueryV8FiltersV3(Box<StatisticQueryV8FiltersV3>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct StatisticQueryV8 {
-    #[builder(into)]
-    pub object: String,
-    /// Filters to apply to the list. Combine multiple conditions with `and` and `or`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV8Filters>,
-    pub aggregation: StatisticQueryV2Aggregation,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub group_by: Option<StatisticQueryV1GroupBy>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fill_missing: Option<StatisticQueryV1FillMissing>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-#[non_exhaustive]
-pub enum StatisticQuery {
-    StatisticQueryV1(Box<StatisticQueryV1>),
-    StatisticQueryV2(Box<StatisticQueryV2>),
-    StatisticQueryV3(Box<StatisticQueryV3>),
-    StatisticQueryV4(Box<StatisticQueryV4>),
-    StatisticQueryV5(Box<StatisticQueryV5>),
-    StatisticQueryV6(Box<StatisticQueryV6>),
-    StatisticQueryV7(Box<StatisticQueryV7>),
-    StatisticQueryV8(Box<StatisticQueryV8>),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct RequestFiltersMethodV2 {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub eq: Option<RequestMethod>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub not_eq: Option<RequestMethod>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub r#in: Option<Vec<RequestMethod>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub not_in: Option<Vec<RequestMethod>>,
+    pub not_in: Option<Vec<MandateStatus>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exists: Option<bool>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct RequestFiltersMethodV3 {
-    pub or: Vec<RequestFiltersMethodV2>,
+pub struct MandateFiltersStatusV3 {
+    pub or: Vec<MandateFiltersStatusV2>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum RequestFiltersMethod {
-    RequestMethod(Box<RequestMethod>),
-    RequestFiltersMethodV2(Box<RequestFiltersMethodV2>),
-    RequestFiltersMethodV3(Box<RequestFiltersMethodV3>),
+pub enum MandateFiltersStatus {
+    MandateStatus(Box<MandateStatus>),
+    MandateFiltersStatusV2(Box<MandateFiltersStatusV2>),
+    MandateFiltersStatusV3(Box<MandateFiltersStatusV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct StatsStatsItemItem {
-    /// Start time of the interval if using `group_by`. Measured in milliseconds since the Unix epoch.
+pub struct SubscriptionExpandItems {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub time: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub value: Option<i64>,
+    pub price: Option<LineItemExpandPrice>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct CheckoutSessionPublicKeyResponse {
-    /// The RSA-OAEP 4096-bit public key (SPKI, base64-encoded) for this checkout session.
-    pub public_key: String,
+pub struct UpcomingInvoiceProrationCreditLinesItem {
+    /// The invoice credited.
+    pub invoice: String,
+    /// The line credited.
+    pub line_item: String,
+    /// What the credit is for.
+    pub description: String,
+    pub period: UpcomingInvoicePeriod,
+    /// The amount before tax, in cents.
+    pub subtotal: i64,
+    /// The tax, in cents.
+    pub tax_total: i64,
+    /// The amount with tax, in cents.
+    pub total: i64,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct CheckoutSessionUpdateParamsLineItemsItemV1 {
-    /// ID of existing line item to keep or update
-    #[builder(into)]
-    pub id: String,
-    /// The ID of the price (/api-reference/prices) to use for this line item.
-    #[builder(into)]
+pub struct UpcomingInvoiceProrationChargeLinesItem {
+    /// The price charged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price: Option<String>,
-    /// The quantity of the line item.
+    /// The quantity charged.
+    pub quantity: f64,
+    /// What's charged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quantity: Option<i64>,
-    /// An array of discount IDs to apply to this line item.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discounts: Option<Vec<String>>,
+    pub description: Option<String>,
+    pub period: UpcomingInvoicePeriod,
+    /// The amount before tax, in cents.
+    pub subtotal: i64,
+    /// The tax, in cents.
+    pub tax_total: i64,
+    /// The amount with tax, in cents.
+    pub total: i64,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub struct CheckoutSessionUpdateParamsLineItemsItemV2 {
-    /// The ID of the price (/api-reference/prices) to use for this line item.
-    #[builder(into)]
-    pub price: String,
-    /// The quantity of the line item.
-    pub quantity: i64,
-    /// An array of discount IDs to apply to this line item.
+pub struct SubscriptionFiltersStatusV2 {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discounts: Option<Vec<String>>,
+    pub eq: Option<SubscriptionStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<SubscriptionStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<SubscriptionStatus>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<SubscriptionStatus>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionFiltersStatusV3 {
+    pub or: Vec<SubscriptionFiltersStatusV2>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum CheckoutSessionUpdateParamsLineItemsItem {
-    CheckoutSessionUpdateParamsLineItemsItemV1(Box<CheckoutSessionUpdateParamsLineItemsItemV1>),
-    CheckoutSessionUpdateParamsLineItemsItemV2(Box<CheckoutSessionUpdateParamsLineItemsItemV2>),
+pub enum SubscriptionFiltersStatus {
+    SubscriptionStatus(Box<SubscriptionStatus>),
+    SubscriptionFiltersStatusV2(Box<SubscriptionFiltersStatusV2>),
+    SubscriptionFiltersStatusV3(Box<SubscriptionFiltersStatusV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionFiltersCancellationReasonV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<SubscriptionCancellationReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<SubscriptionCancellationReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<SubscriptionCancellationReason>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<SubscriptionCancellationReason>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionFiltersCancellationReasonV3 {
+    pub or: Vec<SubscriptionFiltersCancellationReasonV2>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum SubscriptionFiltersCancellationReason {
+    SubscriptionCancellationReason(Box<SubscriptionCancellationReason>),
+    SubscriptionFiltersCancellationReasonV2(Box<SubscriptionFiltersCancellationReasonV2>),
+    SubscriptionFiltersCancellationReasonV3(Box<SubscriptionFiltersCancellationReasonV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionFiltersCancellationFeedbackV2 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub eq: Option<SubscriptionCancellationFeedback>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_eq: Option<SubscriptionCancellationFeedback>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#in: Option<Vec<SubscriptionCancellationFeedback>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_in: Option<Vec<SubscriptionCancellationFeedback>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionFiltersCancellationFeedbackV3 {
+    pub or: Vec<SubscriptionFiltersCancellationFeedbackV2>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum SubscriptionFiltersCancellationFeedback {
+    SubscriptionCancellationFeedback(Box<SubscriptionCancellationFeedback>),
+    SubscriptionFiltersCancellationFeedbackV2(Box<SubscriptionFiltersCancellationFeedbackV2>),
+    SubscriptionFiltersCancellationFeedbackV3(Box<SubscriptionFiltersCancellationFeedbackV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionUpdateParamsLineItemsItem {
+    /// The ID of an existing line item to keep or change. Omit it to add a line item.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// The ID of the price (/api/prices) to use for this line item. Exactly one of `price` or `price_data` is required.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price_data: OptionalNullable<LineItemPriceData>,
+    /// The quantity of the line item. Required for a new line item.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub quantity: OptionalNullable<f64>,
+    /// Discounts or discount codes for this line item only.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub discounts: OptionalNullable<Vec<DiscountInput>>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionUpdateParamsDiscountsItemV1 {
+    /// The ID of the discount to apply.
+    #[builder(into)]
+    pub discount: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionUpdateParamsDiscountsItemV2 {
+    /// A discount code to apply. Case insensitive.
+    #[builder(into)]
+    pub code: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CheckoutSessionUpdateParamsDiscountsItem {
+    CheckoutSessionUpdateParamsDiscountsItemV1(Box<CheckoutSessionUpdateParamsDiscountsItemV1>),
+    CheckoutSessionUpdateParamsDiscountsItemV2(Box<CheckoutSessionUpdateParamsDiscountsItemV2>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CheckoutSessionUpdateParamsCustomerDetails {
-    /// The customer‘s email address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    /// The customer‘s full name or business name.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The customer‘s phone number.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct CheckoutSessionUpdateParamsShippingDetailsAddress {
-    /// The first line of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line1: Option<String>,
-    /// The second line of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line2: Option<String>,
-    /// The city of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub city: Option<String>,
-    /// The state or province of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
-    /// The postal or ZIP code of the address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub postal_code: Option<String>,
-    /// The country of the address.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub country: Option<CountryCode>,
+    /// The customer's email address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub email: OptionalNullable<String>,
+    /// The customer's full name or business name.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The customer's phone number.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub phone: OptionalNullable<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CheckoutSessionUpdateParamsShippingDetails {
-    #[builder(into)]
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub phone: OptionalNullable<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub address: Option<CheckoutSessionUpdateParamsShippingDetailsAddress>,
+    pub address: Option<ShippingDetailsInputAddress>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CheckoutSessionUpdateParamsBillingDetails {
-    #[builder(into)]
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub address: Option<CheckoutSessionUpdateParamsShippingDetailsAddress>,
+    pub address: Option<ShippingDetailsInputAddress>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimateMaximum {
+    pub unit: DeliveryEstimateUnit,
+    pub value: i64,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub maximum: Option<ShippingRateDeliveryEstimateMaximum>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub minimum: Option<ShippingRateDeliveryEstimateMaximum>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub maximum:
+        OptionalNullable<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimateMaximum>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub minimum:
+        OptionalNullable<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimateMaximum>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CheckoutSessionUpdateParamsShippingOptionsItemV2 {
-    /// The display name of the shipping rate, shown to customers.
+    /// The shipping rate's name, shown to customers.
     #[builder(into)]
     pub display_name: String,
-    /// The amount to charge, in cents.
+    /// The shipping cost, in cents.
     pub amount: i64,
-    /// The estimated range for how long shipping will take.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub delivery_estimate: Option<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    /// How long delivery is estimated to take.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub delivery_estimate:
+        OptionalNullable<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -3999,6 +5157,13 @@ pub enum CheckoutSessionUpdateParamsShippingOptionsItem {
     CheckoutSessionUpdateParamsShippingOptionsItemV2(
         Box<CheckoutSessionUpdateParamsShippingOptionsItemV2>,
     ),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionUpdateParamsDualPricing {
+    /// The percentage card payments add, such as `3` for 3%.
+    pub rate: f64,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4032,21 +5197,32 @@ pub enum CheckoutSessionListParamsFilters {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct CreditNoteCreateParamsLineItemsItem {
-    /// The display name for this credit note line item.
-    #[builder(into)]
-    pub name: String,
-    /// Optional descriptive text for this credit note line item.
-    #[builder(into)]
+pub struct CheckoutSessionCreateParamsLineItemsItem {
+    /// The ID of the price (/api/prices) to use for this line item. Exactly one of `price` or `price_data` is required.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price_data: OptionalNullable<LineItemPriceData>,
+    /// The quantity of the line item.
+    pub quantity: f64,
+    /// Discounts or discount codes for this line item only.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub discounts: OptionalNullable<Vec<DiscountInput>>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionCreateParamsSubscriptionData {
+    /// Metadata for the subscription the session creates.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+    /// The days of free trial the subscription starts with, from when the session completes. One-time prices are still charged at checkout.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// The pre-tax unit amount in cents being credited. Must be non-negative.
-    pub unit_amount: i64,
-    /// The quantity being credited.
-    pub quantity: i64,
-    /// The taxes to apply to this line item. If not provided, the credit note's default_taxes will be used.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
+    pub trial_period_days: Option<i64>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4080,10 +5256,103 @@ pub enum CreditNoteListParamsFilters {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
+pub struct CustomerBalanceTransactionListParamsFiltersV2 {
+    pub or: Vec<CustomerBalanceTransactionFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CustomerBalanceTransactionListParamsFiltersV3AndItem {
+    CustomerBalanceTransactionFilters(Box<CustomerBalanceTransactionFilters>),
+    CustomerBalanceTransactionListParamsFiltersV2(
+        Box<CustomerBalanceTransactionListParamsFiltersV2>,
+    ),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionListParamsFiltersV3 {
+    pub and: Vec<CustomerBalanceTransactionListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CustomerBalanceTransactionListParamsFilters {
+    CustomerBalanceTransactionFilters(Box<CustomerBalanceTransactionFilters>),
+    CustomerBalanceTransactionListParamsFiltersV2(
+        Box<CustomerBalanceTransactionListParamsFiltersV2>,
+    ),
+    CustomerBalanceTransactionListParamsFiltersV3(
+        Box<CustomerBalanceTransactionListParamsFiltersV3>,
+    ),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerListParamsFiltersV2 {
+    pub or: Vec<CustomerFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CustomerListParamsFiltersV3AndItem {
+    CustomerFilters(Box<CustomerFilters>),
+    CustomerListParamsFiltersV2(Box<CustomerListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct CustomerListParamsFiltersV3 {
+    pub and: Vec<CustomerListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum CustomerListParamsFilters {
+    CustomerFilters(Box<CustomerFilters>),
+    CustomerListParamsFiltersV2(Box<CustomerListParamsFiltersV2>),
+    CustomerListParamsFiltersV3(Box<CustomerListParamsFiltersV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
 pub struct CustomerDeleteResponse {
     pub object: String,
     pub id: String,
     pub deleted: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct AppliedDiscountListParamsFiltersV2 {
+    pub or: Vec<AppliedDiscountFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum AppliedDiscountListParamsFiltersV3AndItem {
+    AppliedDiscountFilters(Box<AppliedDiscountFilters>),
+    AppliedDiscountListParamsFiltersV2(Box<AppliedDiscountListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct AppliedDiscountListParamsFiltersV3 {
+    pub and: Vec<AppliedDiscountListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum AppliedDiscountListParamsFilters {
+    AppliedDiscountFilters(Box<AppliedDiscountFilters>),
+    AppliedDiscountListParamsFiltersV2(Box<AppliedDiscountListParamsFiltersV2>),
+    AppliedDiscountListParamsFiltersV3(Box<AppliedDiscountListParamsFiltersV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4123,127 +5392,203 @@ pub struct DiscountDeleteResponse {
     pub deleted: bool,
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum DisputeUpdateParamsEvidenceProductCategory {
+    DisputeEvidenceProductCategoryV1(Box<DisputeEvidenceProductCategoryV1>),
+    String(String),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum DisputeUpdateParamsEvidenceWinReason {
+    DisputeEvidenceWinReasonV1(Box<DisputeEvidenceWinReasonV1>),
+    String(String),
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct DisputeUpdateParamsEvidence {
-    /// Server or user activity logs demonstrating customer access or download of the purchased digital service or product. Include IP addresses, timestamps, and detailed recorded activity.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub access_activity_log: Option<String>,
-    /// The billing address provided by the customer.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub billing_address: Option<String>,
-    /// Expandable. Your subscription cancellation policy, as presented to the customer.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancellation_policy: Option<String>,
-    /// Explanation of how and when the customer was shown your refund or cancellation policy before purchase.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancellation_policy_disclosure: Option<String>,
-    /// Justification for why the customer's subscription was not canceled.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cancellation_rebuttal: Option<String>,
-    /// Expandable. Relevant communication with the customer, such as emails proving product receipt, usage, or satisfaction.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer_communication: Option<String>,
-    /// The customer's email address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer_email: Option<String>,
+    /// Activity logs showing the customer accessed or downloaded the digital product or service.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub access_activity_log: OptionalNullable<String>,
+    /// The customer's billing address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub billing_address: OptionalNullable<String>,
+    /// Your cancellation policy, as shown to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub cancellation_policy: OptionalNullable<String>,
+    /// How and when the customer was shown your cancellation policy.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub cancellation_policy_disclosure: OptionalNullable<String>,
+    /// Why the customer's subscription wasn't canceled.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub cancellation_rebuttal: OptionalNullable<String>,
+    /// Communication with the customer, such as emails showing they received or used the product.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer_communication: OptionalNullable<String>,
+    /// The customer's email.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer_email: OptionalNullable<String>,
     /// The customer's name.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer_name: Option<String>,
-    /// The IP address used by the customer during the purchase.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer_purchase_ip: Option<String>,
-    /// Expandable. Document or contract displaying the customer's signature.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer_signature: Option<String>,
-    /// Expandable. Documentation uniquely identifying the prior charge, such as a receipt or shipping label. Pair with a similar document from the disputed payment to prove that transactions are separate.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duplicate_charge_documentation: Option<String>,
-    /// Explanation of the differences between the disputed charge and the apparent duplicate prior charge.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duplicate_charge_explanation: Option<String>,
-    /// The payment ID for the prior charge that appears to be a duplicate of the disputed charge.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duplicate_payment: Option<String>,
-    /// Category of product or service purchased.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub product_category: Option<DisputeEvidenceProductCategory>,
-    /// Description of the product or service sold.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub product_description: Option<String>,
-    /// Expandable. Receipt or message sent to the customer notifying them of the charge.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub receipt: Option<String>,
-    /// Expandable. Your refund policy, as shown to the customer.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refund_policy: Option<String>,
-    /// Documentation showing the customer was presented with your refund policy before purchase.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refund_policy_disclosure: Option<String>,
-    /// Justification for why the customer is not entitled to a refund.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub refund_refusal_explanation: Option<String>,
-    /// Expandable. Your terms and conditions, as presented to the customer.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub terms_and_conditions: Option<String>,
-    /// Date the customer received or began receiving the purchased service, in a clear human-readable format.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub service_date: Option<String>,
-    /// Expandable. Proof of service provided to the customer, such as a signed contract or work order.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub service_documentation: Option<String>,
-    /// The address to which a physical product was shipped. Include complete address information when possible.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_address: Option<String>,
-    /// The delivery service(s) used to ship the physical product. Separate multiple carriers with commas.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_carrier: Option<String>,
-    /// Date the physical product began its route to the shipping address, in a clear human-readable format.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_date: Option<String>,
-    /// Expandable. Proof of product shipment to the customer's provided address, such as a shipment receipt or shipping label. Should show the full shipping address if possible.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_documentation: Option<String>,
-    /// Tracking number(s) for the physical product from the delivery service. Separate multiple numbers with commas.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_tracking_number: Option<String>,
-    /// Expandable. Any additional evidence or statements.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uncategorized_file: Option<String>,
-    /// Any additional evidence or statements in text form.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub uncategorized_text: Option<String>,
-    /// The reason you should win this dispute.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub win_reason: Option<DisputeEvidenceWinReason>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer_name: OptionalNullable<String>,
+    /// The customer's IP address at purchase.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer_purchase_ip: OptionalNullable<String>,
+    /// A document or contract the customer signed.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer_signature: OptionalNullable<String>,
+    /// A document identifying the earlier charge, such as a receipt or shipping label.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub duplicate_charge_documentation: OptionalNullable<String>,
+    /// How the disputed charge differs from the earlier one.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub duplicate_charge_explanation: OptionalNullable<String>,
+    /// The earlier payment the disputed charge appears to duplicate.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub duplicate_payment: OptionalNullable<String>,
+    /// The kind of product or service sold.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub product_category: OptionalNullable<DisputeUpdateParamsEvidenceProductCategory>,
+    /// The product or service sold.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub product_description: OptionalNullable<String>,
+    /// The receipt sent to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub receipt: OptionalNullable<String>,
+    /// Your refund policy, as shown to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub refund_policy: OptionalNullable<String>,
+    /// How and when the customer was shown your refund policy.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub refund_policy_disclosure: OptionalNullable<String>,
+    /// Why the customer isn't owed a refund.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub refund_refusal_explanation: OptionalNullable<String>,
+    /// Your terms and conditions, as shown to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub terms_and_conditions: OptionalNullable<String>,
+    /// When the customer received or started receiving the service.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub service_date: OptionalNullable<String>,
+    /// Proof the service was provided, such as a signed contract or work order.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub service_documentation: OptionalNullable<String>,
+    /// The address the product was shipped to.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_address: OptionalNullable<String>,
+    /// The carriers that shipped the product, separated by commas.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_carrier: OptionalNullable<String>,
+    /// When the product shipped.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_date: OptionalNullable<String>,
+    /// Proof the product shipped to the customer's address, such as a shipping label.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_documentation: OptionalNullable<String>,
+    /// The shipment's tracking numbers, separated by commas.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_tracking_number: OptionalNullable<String>,
+    /// Any other evidence.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub uncategorized_file: OptionalNullable<String>,
+    /// Any other evidence, as text.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub uncategorized_text: OptionalNullable<String>,
+    /// Why you should win the dispute.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub win_reason: OptionalNullable<DisputeUpdateParamsEvidenceWinReason>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct DisputeListParamsFiltersV2 {
+    pub or: Vec<DisputeFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum DisputeListParamsFiltersV3AndItem {
+    DisputeFilters(Box<DisputeFilters>),
+    DisputeListParamsFiltersV2(Box<DisputeListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct DisputeListParamsFiltersV3 {
+    pub and: Vec<DisputeListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum DisputeListParamsFilters {
+    DisputeFilters(Box<DisputeFilters>),
+    DisputeListParamsFiltersV2(Box<DisputeListParamsFiltersV2>),
+    DisputeListParamsFiltersV3(Box<DisputeListParamsFiltersV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct EventListParamsFiltersV2 {
+    pub or: Vec<EventFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum EventListParamsFiltersV3AndItem {
+    EventFilters(Box<EventFilters>),
+    EventListParamsFiltersV2(Box<EventListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct EventListParamsFiltersV3 {
+    pub and: Vec<EventListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum EventListParamsFilters {
+    EventFilters(Box<EventFilters>),
+    EventListParamsFiltersV2(Box<EventListParamsFiltersV2>),
+    EventListParamsFiltersV3(Box<EventListParamsFiltersV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4279,90 +5624,71 @@ pub enum FileListParamsFilters {
 #[non_exhaustive]
 pub struct InvoiceCreateParamsShippingDetails {
     /// Recipient's name for shipping.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
     /// Recipient's phone number for shipping.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub phone: OptionalNullable<String>,
     /// The shipping address for this invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub address: Option<CheckoutSessionUpdateParamsShippingDetailsAddress>,
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub enum InvoiceCreateParamsLineItemsItemV1Type {
-    #[serde(rename = "catalog")]
-    Catalog,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub address: OptionalNullable<ShippingDetailsInputAddress>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub struct InvoiceCreateParamsLineItemsItemV1 {
-    /// Specifies this as a catalog-priced line item.
-    pub r#type: InvoiceCreateParamsLineItemsItemV1Type,
-    /// The quantity of this item.
-    pub quantity: i64,
-    /// The discounts to apply to this line item.
+pub struct InvoiceCreateParamsLineItemsItem {
+    /// The ID of the price (/api/prices) to use for this line item. Exactly one of `price` or `price_data` is required.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price_data: OptionalNullable<LineItemPriceData>,
+    /// The quantity of the line item.
+    pub quantity: f64,
+    /// The line's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The discounts or discount codes to apply to the line.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub discounts: OptionalNullable<Vec<DiscountInput>>,
+    /// The line's taxes. Defaults to the invoice's `default_taxes`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discounts: Option<Vec<String>>,
-    /// The taxes to apply to this line item. If not provided, the invoice's default_taxes will be used.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
-    /// The ID of the catalog price for this line item.
-    #[builder(into)]
-    pub price: String,
-    /// Optional descriptive text for this line item.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub enum InvoiceCreateParamsLineItemsItemV2Type {
-    #[serde(rename = "custom")]
-    Custom,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
-#[non_exhaustive]
-pub struct InvoiceCreateParamsLineItemsItemV2 {
-    /// Specifies this as a one-off (custom) line item.
-    pub r#type: InvoiceCreateParamsLineItemsItemV2Type,
-    /// The quantity of this item.
-    pub quantity: i64,
-    /// The discounts to apply to this line item.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discounts: Option<Vec<String>>,
-    /// The taxes to apply to this line item. If not provided, the invoice's default_taxes will be used.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
-    /// The display name for a one-off line item.
-    #[builder(into)]
-    pub name: String,
-    /// Optional descriptive text for this line item.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// The unit amount in cents for a one-off line item.
-    pub unit_amount: i64,
+pub struct InvoiceListParamsFiltersV2 {
+    pub or: Vec<InvoiceFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
-pub enum InvoiceCreateParamsLineItemsItem {
-    InvoiceCreateParamsLineItemsItemV1(Box<InvoiceCreateParamsLineItemsItemV1>),
-    InvoiceCreateParamsLineItemsItemV2(Box<InvoiceCreateParamsLineItemsItemV2>),
+pub enum InvoiceListParamsFiltersV3AndItem {
+    InvoiceFilters(Box<InvoiceFilters>),
+    InvoiceListParamsFiltersV2(Box<InvoiceListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct InvoiceListParamsFiltersV3 {
+    pub and: Vec<InvoiceListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum InvoiceListParamsFilters {
+    InvoiceFilters(Box<InvoiceFilters>),
+    InvoiceListParamsFiltersV2(Box<InvoiceListParamsFiltersV2>),
+    InvoiceListParamsFiltersV3(Box<InvoiceListParamsFiltersV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4373,32 +5699,49 @@ pub struct InvoiceDeleteResponse {
     pub deleted: bool,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
-pub enum InvoicePdfParamsId {
-    String(String),
-    String2(String),
+pub struct InvoiceUpdateParamsLineItemsItem {
+    /// The ID of the price (/api/prices) to use for this line item. Exactly one of `price` or `price_data` is required.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub price_data: OptionalNullable<LineItemPriceData>,
+    /// The quantity of the line item.
+    pub quantity: f64,
+    /// The line's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The discounts or discount codes to apply to the line.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub discounts: OptionalNullable<Vec<DiscountInput>>,
+    /// The line's taxes. Defaults to the invoice's `default_taxes`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
+    /// The existing line item this one replaces.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
 #[non_exhaustive]
 pub struct PaymentMethodUpdateParamsBillingDetails {
-    /// The cardholder’s billing address
+    /// The billing address.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub address: Option<CheckoutSessionUpdateParamsShippingDetailsAddress>,
-    /// The cardholder’s name
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The cardholder’s email address
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    /// The cardholder’s phone number
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
+    pub address: Option<ShippingDetailsInputAddress>,
+    /// The billing name.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The billing email address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub email: OptionalNullable<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4442,6 +5785,46 @@ pub enum PaymentCreateParamsCaptureMethod {
     Unknown(String),
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct PaymentCreateParamsMandateDataCustomerAcceptanceV1 {
+    /// The customer accepted on a website or app.
+    #[builder(into)]
+    pub r#type: String,
+    /// When the customer authorized the debits. Defaults to now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accepted_at: Option<i64>,
+    /// The customer's IP address when they authorized the debits. Required.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ip_address: Option<String>,
+    /// The customer's browser user agent when they authorized the debits. Required.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_agent: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum PaymentCreateParamsMandateDataCustomerAcceptance {
+    PaymentCreateParamsMandateDataCustomerAcceptanceV1(
+        Box<PaymentCreateParamsMandateDataCustomerAcceptanceV1>,
+    ),
+    MandateCustomerAcceptanceInputV2(Box<MandateCustomerAcceptanceInputV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, bon::Builder)]
+#[non_exhaustive]
+pub struct PaymentCreateParamsMandateData {
+    /// Proof that the customer authorized the debits.
+    pub customer_acceptance: PaymentCreateParamsMandateDataCustomerAcceptance,
+    /// The authorization the customer agreed to. Defaults to Bias's standard ACH authorization.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorization_text: Option<String>,
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 #[non_exhaustive]
@@ -4452,12 +5835,31 @@ pub enum PaymentCreateParamsPaymentMethod {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
-pub enum PriceCreateParamsType {
-    #[serde(rename = "one_time")]
-    OneTime,
-    /// A value not known to this version of the SDK.
-    #[serde(untagged)]
-    Unknown(String),
+pub struct PaymentListParamsFiltersV2 {
+    pub or: Vec<PaymentFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum PaymentListParamsFiltersV3AndItem {
+    PaymentFilters(Box<PaymentFilters>),
+    PaymentListParamsFiltersV2(Box<PaymentListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct PaymentListParamsFiltersV3 {
+    pub and: Vec<PaymentListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum PaymentListParamsFilters {
+    PaymentFilters(Box<PaymentFilters>),
+    PaymentListParamsFiltersV2(Box<PaymentListParamsFiltersV2>),
+    PaymentListParamsFiltersV3(Box<PaymentListParamsFiltersV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4491,10 +5893,97 @@ pub enum PriceListParamsFilters {
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[non_exhaustive]
+pub struct ProductListParamsFiltersV2 {
+    pub or: Vec<ProductFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ProductListParamsFiltersV3AndItem {
+    ProductFilters(Box<ProductFilters>),
+    ProductListParamsFiltersV2(Box<ProductListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct ProductListParamsFiltersV3 {
+    pub and: Vec<ProductListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum ProductListParamsFilters {
+    ProductFilters(Box<ProductFilters>),
+    ProductListParamsFiltersV2(Box<ProductListParamsFiltersV2>),
+    ProductListParamsFiltersV3(Box<ProductListParamsFiltersV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
 pub struct ProductDeleteResponse {
     pub object: String,
     pub id: String,
     pub deleted: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct RefundListParamsFiltersV2 {
+    pub or: Vec<RefundFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum RefundListParamsFiltersV3AndItem {
+    RefundFilters(Box<RefundFilters>),
+    RefundListParamsFiltersV2(Box<RefundListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct RefundListParamsFiltersV3 {
+    pub and: Vec<RefundListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum RefundListParamsFilters {
+    RefundFilters(Box<RefundFilters>),
+    RefundListParamsFiltersV2(Box<RefundListParamsFiltersV2>),
+    RefundListParamsFiltersV3(Box<RefundListParamsFiltersV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct MandateListParamsFiltersV2 {
+    pub or: Vec<MandateFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum MandateListParamsFiltersV3AndItem {
+    MandateFilters(Box<MandateFilters>),
+    MandateListParamsFiltersV2(Box<MandateListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct MandateListParamsFiltersV3 {
+    pub and: Vec<MandateListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum MandateListParamsFilters {
+    MandateFilters(Box<MandateFilters>),
+    MandateListParamsFiltersV2(Box<MandateListParamsFiltersV2>),
+    MandateListParamsFiltersV3(Box<MandateListParamsFiltersV3>),
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -4526,18 +6015,68 @@ pub enum ShippingRateListParamsFilters {
     ShippingRateListParamsFiltersV3(Box<ShippingRateListParamsFiltersV3>),
 }
 
-// --- Aliases ---
-
-// --- Request params ---
-#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
 #[non_exhaustive]
-pub struct CheckoutAddressAutocompleteParams {
-    #[builder(into)]
-    pub input: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub country: Option<CountryCode>,
+pub enum SubscriptionCreateParamsCancelAt {
+    String(String),
+    I64(i64),
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionListParamsFiltersV2 {
+    pub or: Vec<SubscriptionFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum SubscriptionListParamsFiltersV3AndItem {
+    SubscriptionFilters(Box<SubscriptionFilters>),
+    SubscriptionListParamsFiltersV2(Box<SubscriptionListParamsFiltersV2>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub struct SubscriptionListParamsFiltersV3 {
+    pub and: Vec<SubscriptionListParamsFiltersV3AndItem>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum SubscriptionListParamsFilters {
+    SubscriptionFilters(Box<SubscriptionFilters>),
+    SubscriptionListParamsFiltersV2(Box<SubscriptionListParamsFiltersV2>),
+    SubscriptionListParamsFiltersV3(Box<SubscriptionListParamsFiltersV3>),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum SubscriptionUpdateParamsTrialEndAt {
+    String(String),
+    I64(i64),
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[non_exhaustive]
+pub enum SubscriptionCancelParamsUnusedCredit {
+    #[serde(rename = "keep")]
+    Keep,
+    #[serde(rename = "refund")]
+    Refund,
+    /// A value not known to this version of the SDK.
+    #[serde(untagged)]
+    Unknown(String),
+}
+
+// --- Aliases ---
+pub type ProductAttributes = std::collections::HashMap<String, String>;
+pub type MetadataInput = std::collections::HashMap<String, MetadataValue>;
+
+// --- Request params ---
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CheckoutSessionGetParams {
@@ -4550,38 +6089,55 @@ pub struct CheckoutSessionGetParams {
 pub struct CheckoutSessionUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<CheckoutSessionExpand>,
-    /// Amount in cents for this session. Mutually exclusive with `line_items`. Can only be used if the session was not created with line items.
+    /// Whether the customer can enter discount codes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<i64>,
-    /// The line items representing what is being purchased
+    pub allow_discount_codes: Option<bool>,
+    /// What the customer is buying, replacing the current line items. Include an existing line item's `id` to keep or change it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line_items: Option<Vec<CheckoutSessionUpdateParamsLineItemsItem>>,
-    /// The customer's associated with the session.
+    /// Discounts or discount codes for the whole session, replacing the current ones.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<Vec<CheckoutSessionUpdateParamsDiscountsItem>>,
+    /// The session's customer.
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<String>,
-    /// The customer’s details entered in this session. When the session completes, the created customer will inherit these values.
+    /// The customer's contact details.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_details: Option<CheckoutSessionUpdateParamsCustomerDetails>,
-    /// The session’s delivery information.
+    /// The name, phone and address the order ships to.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<CheckoutSessionUpdateParamsShippingDetails>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_address_collection: OptionalNullable<ShippingAddressCollectionInput>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub billing_details_collection: OptionalNullable<BillingDetailsCollectionInput>,
+    /// Whether checkout collects the customer's phone number. Sessions that collect a shipping address ask for it there and save it as the shipping phone too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_details: Option<CheckoutSessionUpdateParamsShippingDetails>,
-    /// The session’s billing information.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub billing_details: Option<CheckoutSessionUpdateParamsBillingDetails>,
-    /// The shipping options the customer can choose from. Replaces all existing shipping options. Omit or pass `null` to leave existing shipping options unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_options: Option<Vec<CheckoutSessionUpdateParamsShippingOptionsItem>>,
-    /// The selected shipping rate, chosen from the session's shipping options. Pass `null` to clear the current selection.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_rate: Option<String>,
-    /// Dual pricing settings for the checkout session. When present, card payments are charged above the session amount using this percentage, while non-card payment methods use the session amount as-is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dual_pricing: Option<CheckoutSessionDualPricing>,
-    /// A key-value store (/api-reference/metadata) that is attached to the object. Useful for storing miscellaneous structured data for your integration’s internal use.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub phone_number_collection: Option<bool>,
+    /// The billing name and address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub billing_details: OptionalNullable<CheckoutSessionUpdateParamsBillingDetails>,
+    /// The shipping options the customer can choose from, replacing the current ones. The first one is selected.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_options: OptionalNullable<Vec<CheckoutSessionUpdateParamsShippingOptionsItem>>,
+    /// The shipping rate of the option the customer chose, or `null` to clear the choice.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_rate: OptionalNullable<String>,
+    /// Dual pricing on a one-off invoice's session that accepts bank payments. Card payments pay `total` plus `rate`, and bank payments pay `total`.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub dual_pricing: OptionalNullable<CheckoutSessionUpdateParamsDualPricing>,
+    /// Your own key-value data (/api/metadata) on the object.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4606,45 +6162,86 @@ pub struct CheckoutSessionListParams {
 pub struct CheckoutSessionCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<CheckoutSessionExpand>,
-    /// Amount in cents for this session. Mutually exclusive with `line_items` and `invoice`.
+    /// Whether the customer can enter discount codes. Not allowed with `invoice`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount: Option<i64>,
-    /// The line items representing the products or services being purchased.
+    pub allow_discount_codes: Option<bool>,
+    /// What the customer is buying.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub line_items: OptionalNullable<Vec<CheckoutSessionCreateParamsLineItemsItem>>,
+    /// Discounts or discount codes for the whole session. Not allowed with `invoice`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<Vec<CheckoutSessionUpdateParamsLineItemsItemV2>>,
-    /// Expandable. The customer associated with the checkout session.
+    pub discounts: Option<Vec<DiscountInput>>,
+    /// The session's customer. Without one, Bias creates a customer from `customer_details` when the session completes.
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<String>,
-    /// The customer’s details entered in this session. When the session completes, the created customer will inherit these values.
+    /// The customer's contact details.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer_details: Option<CheckoutSessionUpdateParamsCustomerDetails>,
-    /// The session’s delivery information.
+    /// The name, phone and address the order ships to.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<CheckoutSessionUpdateParamsShippingDetails>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_address_collection: OptionalNullable<ShippingAddressCollectionInput>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub billing_details_collection: OptionalNullable<BillingDetailsCollectionInput>,
+    /// Whether checkout collects the customer's phone number. Sessions that collect a shipping address ask for it there and save it as the shipping phone too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_details: Option<CheckoutSessionUpdateParamsShippingDetails>,
-    /// Array of existing shipping rate (/api-reference/shipping-rates) IDs or shipping rate objects to create.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_options: Option<Vec<CheckoutSessionUpdateParamsShippingOptionsItem>>,
-    /// Expandable. The invoice this checkout session was created from.
+    pub phone_number_collection: Option<bool>,
+    /// The shipping options the customer can choose from, as shipping rate (/api/shipping-rates) IDs or new shipping rates. The first one is selected.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_options: OptionalNullable<Vec<CheckoutSessionUpdateParamsShippingOptionsItem>>,
+    /// The invoice the session pays.
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub invoice: Option<String>,
-    /// Dual pricing settings for the checkout session. When present, card payments are charged above the session amount using this percentage, while non-card payment methods use the session amount as-is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dual_pricing: Option<CheckoutSessionDualPricing>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    /// Dual pricing on a one-off invoice's session that accepts bank payments. Card payments pay `total` plus `rate`, and bank payments pay `total`. Defaults to the rate in your invoice settings, and `null` turns it off.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub dual_pricing: OptionalNullable<CheckoutSessionUpdateParamsDualPricing>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<SessionMode>,
-    /// The payment method types to accept for this session.
+    /// The payment method types the customer can pay with. Defaults to the ones enabled in your settings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub payment_method_types: Option<Vec<CheckoutSessionPaymentMethodTypesItem>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub submit_label: Option<SessionSubmitLabel>,
-    /// The URL to redirect the customer to after the checkout session is completed.
+    /// Where Bias Checkout sends the customer after the session completes.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub success_url: OptionalNullable<String>,
+    /// Settings for the subscription a `subscription` mode session creates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription_data: Option<CheckoutSessionCreateParamsSubscriptionData>,
+    /// In `setup` mode, a subscription whose payment method the saved one replaces. The session's customer defaults to the subscription's, and an unpaid invoice is charged to the new payment method.
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub success_url: Option<String>,
+    pub subscription: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionDiscountCodeApplyParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<CheckoutSessionExpand>,
+    /// The discount code to apply.
+    #[builder(into)]
+    pub code: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CheckoutSessionDiscountCodeRemoveParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<CheckoutSessionExpand>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4656,16 +6253,29 @@ pub struct CreditNoteCreateParams {
     #[builder(into)]
     pub invoice: String,
     /// The line items for this credit note.
-    pub line_items: Vec<CreditNoteCreateParamsLineItemsItem>,
-    /// Default taxes to apply to all line items that don't specify their own taxes.
+    pub line_items: Vec<CreditNoteLineItemCreate>,
+    /// Why the credit note is issued. Defaults to `other`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
-    /// An optional memo describing the credit note.
-    #[builder(into)]
+    pub reason: Option<CreditNoteReason>,
+    /// The part to refund to the invoice's payments, newest first. Any part that can't be refunded becomes credit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memo: Option<String>,
+    pub refund_amount: Option<i64>,
+    /// The part to add to the customer's balance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub credit_amount: Option<i64>,
+    /// The part settled outside Bias.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub out_of_band_amount: Option<i64>,
+    /// The taxes applied to line items without their own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
+    /// A memo shown in the credit note email.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub memo: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4699,35 +6309,102 @@ pub struct CreditNoteUpdateParams {
     pub expand: Option<CreditNoteExpand>,
     /// The line items for this credit note. Replaces all existing line items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<Vec<CreditNoteCreateParamsLineItemsItem>>,
-    /// Default taxes to apply to all line items that don't specify their own taxes.
+    pub line_items: Option<Vec<CreditNoteLineItemCreate>>,
+    /// The taxes applied to line items without their own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
-    /// An optional memo describing the credit note.
+    pub default_taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
+    /// A memo shown in the credit note email.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub memo: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionCreateParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<CustomerBalanceTransactionExpand>,
+    /// The customer whose balance to change.
+    #[builder(into)]
+    pub customer: String,
+    /// The change in cents: positive adds credit, negative adds an amount the customer owes.
+    pub amount: i64,
+    /// An internal note.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionListParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<CustomerBalanceTransactionExpand>,
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memo: Option<String>,
+    pub ending_before: Option<String>,
+    #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub starting_after: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filters: Option<CustomerBalanceTransactionListParamsFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionGetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<CustomerBalanceTransactionExpand>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct CustomerBalanceTransactionUpdateParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<CustomerBalanceTransactionExpand>,
+    /// An internal note.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CustomerCreateParams {
-    /// The customer‘s full name or business name.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The customer‘s email address.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    /// The customer‘s phone number.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    /// The customer's full name or business name.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The customer's email address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub email: OptionalNullable<String>,
+    /// The customer's phone number.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub phone: OptionalNullable<String>,
+    /// The customer's saved shipping recipient and address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<ShippingDetailsInput>,
+    /// The payment method charged for the customer's invoices and subscriptions that don't set their own `default_payment_method`. An unattached payment method is attached to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_payment_method: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4742,26 +6419,59 @@ pub struct CustomerListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV2Filters>,
+    pub filters: Option<CustomerListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
 #[non_exhaustive]
 pub struct CustomerUpdateParams {
-    /// The customer‘s full name or business name.
+    /// The customer's full name or business name.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The customer's email address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub email: OptionalNullable<String>,
+    /// The customer's phone number.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub phone: OptionalNullable<String>,
+    /// The customer's saved shipping recipient and address.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<ShippingDetailsInput>,
+    /// The payment method charged for the customer's invoices and subscriptions that don't set their own `default_payment_method`. An unattached payment method is attached to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_payment_method: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct AppliedDiscountGetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<AppliedDiscountExpand>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct AppliedDiscountListParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<AppliedDiscountExpand>,
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// The customer‘s email address.
+    pub ending_before: Option<String>,
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
-    /// The customer‘s phone number.
-    #[builder(into)]
+    pub starting_after: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub phone: Option<String>,
+    pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub filters: Option<AppliedDiscountListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4769,24 +6479,49 @@ pub struct CustomerUpdateParams {
 pub struct DiscountCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<DiscountExpand>,
-    /// The discount’s name as shown to customers.
+    /// The discount's name as shown to customers.
     #[builder(into)]
     pub name: String,
-    /// The flat rate discount amount in cents
+    /// The code customers enter to redeem the discount. Case insensitive.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub code: OptionalNullable<String>,
+    /// Whether customers can redeem the code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub amount_off: Option<i64>,
-    /// The percentage discount amount (e.g. 15 for 15%)
+    pub active: Option<bool>,
+    /// The amount off, in cents.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub amount_off: OptionalNullable<i64>,
+    /// The percentage off, such as `15` for 15%.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub percent_off: OptionalNullable<f64>,
+    /// When the code expires, in milliseconds since the Unix epoch.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub expires_at: OptionalNullable<i64>,
+    /// How many times the code can be redeemed.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub max_redemptions: OptionalNullable<i64>,
+    /// The smallest order, before discounts, the code applies to, in cents.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub minimum_amount: OptionalNullable<i64>,
+    /// Whether the code works only on a customer's first purchase.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub percent_off: Option<i64>,
-    /// Customer-redeemable code that can be used to apply this coupon to an order.
-    #[builder(into)]
+    pub first_purchase_only: Option<bool>,
+    /// Whether each customer can redeem the code only once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub promotion_code: Option<String>,
-    /// Expandable. The products this discount applies to. When null, applies to all products.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub applies_to: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub once_per_customer: Option<bool>,
+    /// The IDs of the products the discount applies to. Without them, it applies to all products.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub applies_to: OptionalNullable<Vec<String>>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4818,16 +6553,16 @@ pub struct DiscountGetParams {
 pub struct DiscountUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<DiscountExpand>,
-    /// The discount’s name as shown to customers.
+    /// The discount's name as shown to customers.
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// Customer-redeemable code that can be used to apply this coupon to an order.
-    #[builder(into)]
+    /// Whether customers can redeem the code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub promotion_code: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub active: Option<bool>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4844,11 +6579,15 @@ pub struct DisputeUpdateParams {
     pub expand: Option<DisputeExpand>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<DisputeUpdateParamsEvidence>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
-    /// Submit the provided dispute evidence to the cardholder’s bank. Once submitted, you will not be able to update the dispute evidence.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+    /// Whether to submit the evidence to the cardholder's bank. Submitted evidence can't be changed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub submit: Option<bool>,
+    /// Whether to accept the loss instead of contesting the dispute. It can be changed while the dispute is `needs_response` or `under_review`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loss_accepted: Option<bool>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4865,7 +6604,7 @@ pub struct DisputeListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV3Filters>,
+    pub filters: Option<DisputeListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4891,7 +6630,7 @@ pub struct EventListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stream: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV7Filters>,
+    pub filters: Option<EventListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4932,7 +6671,7 @@ pub struct FileListParams {
 pub struct FileCreateParams {
     /// The file to upload, as binary data.
     pub file: Vec<u8>,
-    /// The file’s intended use.
+    /// The file's intended use.
     pub purpose: FilePurpose,
 }
 
@@ -4941,42 +6680,59 @@ pub struct FileCreateParams {
 pub struct InvoiceCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<InvoiceExpand>,
-    /// The customer who this invoice is for.
+    /// The customer to bill.
     #[builder(into)]
     pub customer: String,
     /// The billing address for this invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub billing_address: Option<CheckoutSessionUpdateParamsShippingDetailsAddress>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub billing_address: OptionalNullable<ShippingDetailsInputAddress>,
     /// Shipping details for this invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_details: Option<InvoiceCreateParamsShippingDetails>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<InvoiceCreateParamsShippingDetails>,
     /// The line items for this invoice.
     pub line_items: Vec<InvoiceCreateParamsLineItemsItem>,
+    /// The discounts or discount codes to apply to this invoice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<Vec<DiscountInput>>,
     /// The due date for this invoice as a Unix timestamp in milliseconds.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub due_at: OptionalNullable<i64>,
+    /// The number of days after finalization that the invoice is due.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub days_until_due: OptionalNullable<i64>,
+    /// How the invoice is paid. Defaults to `send_invoice`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub due_at: Option<i64>,
-    /// The number of days until the invoice is due. When the invoice is finalized, this will be used to calculate the due_at if set.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub days_until_due: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub collection_method: Option<InvoiceCollectionMethod>,
+    /// The saved payment method charged when the invoice is collected automatically. When null, the customer's `default_payment_method` is charged.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_payment_method: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
     /// The IDs of files to attach to this invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Vec<String>>,
-    /// Internal memo for the invoice.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memo: Option<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub attachments: OptionalNullable<Vec<String>>,
+    /// A memo displayed on the invoice.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub memo: OptionalNullable<String>,
     /// Footer text displayed on the invoice.
-    #[builder(into)]
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub footer: OptionalNullable<String>,
+    /// Label-value pairs displayed on the invoice.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub custom_fields: OptionalNullable<std::collections::HashMap<String, String>>,
+    /// The taxes applied to line items without their own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub footer: Option<String>,
-    /// Additional customer-visible fields to include on the invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub custom_fields: Option<std::collections::HashMap<String, String>>,
-    /// Default taxes to apply to all line items that don't specify their own taxes.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
+    pub default_taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -4993,7 +6749,7 @@ pub struct InvoiceListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV5Filters>,
+    pub filters: Option<InvoiceListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5013,48 +6769,64 @@ pub struct InvoiceUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub customer: Option<String>,
     /// The billing address for this invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub billing_address: Option<CheckoutSessionUpdateParamsShippingDetailsAddress>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub billing_address: OptionalNullable<ShippingDetailsInputAddress>,
     /// Shipping details for this invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shipping_details: Option<InvoiceCreateParamsShippingDetails>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<InvoiceCreateParamsShippingDetails>,
     /// The line items for this invoice. Replaces all existing line items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line_items: Option<Vec<InvoiceCreateParamsLineItemsItem>>,
+    pub line_items: Option<Vec<InvoiceUpdateParamsLineItemsItem>>,
+    /// The discounts or discount codes to apply to this invoice. Replaces the existing discounts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub discounts: Option<Vec<DiscountInput>>,
     /// The due date for this invoice as a Unix timestamp in milliseconds.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub due_at: OptionalNullable<i64>,
+    /// The number of days after finalization that the invoice is due.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub days_until_due: OptionalNullable<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub due_at: Option<i64>,
-    /// The number of days until the invoice is due. When the invoice is finalized, this will be used to calculate the due_at if set.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub days_until_due: Option<i64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub collection_method: Option<InvoiceCollectionMethod>,
+    /// The saved payment method charged when the invoice is collected automatically. When null, the customer's `default_payment_method` is charged. Setting it on an open `charge_automatically` invoice charges it immediately.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_payment_method: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
     /// The IDs of files to attach to this invoice. Replaces all existing attachments.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Vec<String>>,
-    /// Internal memo for the invoice.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub memo: Option<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub attachments: OptionalNullable<Vec<String>>,
+    /// A memo displayed on the invoice.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub memo: OptionalNullable<String>,
     /// Footer text displayed on the invoice.
-    #[builder(into)]
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub footer: OptionalNullable<String>,
+    /// Label-value pairs displayed on the invoice.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub custom_fields: OptionalNullable<std::collections::HashMap<String, String>>,
+    /// The taxes applied to line items without their own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub footer: Option<String>,
-    /// Additional customer-visible fields to include on the invoice.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub custom_fields: Option<std::collections::HashMap<String, String>>,
-    /// Default taxes to apply to all line items that don't specify their own taxes. Only updateable on draft invoices.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_taxes: Option<Vec<InvoiceDefaultTaxesItem>>,
+    pub default_taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
 #[non_exhaustive]
 pub struct InvoiceSendParams {
-    /// Email address to send the invoice notification to. Overrides the invoice customer's email. Falls back to the customer's email when omitted.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub email: Option<String>,
+    /// The email address to send the invoice to. Defaults to the customer's email.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub email: OptionalNullable<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5069,13 +6841,15 @@ pub struct PaymentMethodGetParams {
 pub struct PaymentMethodUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<PaymentExpandPaymentMethodV2>,
-    /// Billing information for the payment method
+    /// Billing details for the payment method.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub billing_details: Option<PaymentMethodUpdateParamsBillingDetails>,
-    /// The customer to associate with the payment method
-    #[builder(into)]
+    /// The customer the payment method belongs to.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer: OptionalNullable<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer: Option<String>,
+    pub allow_redisplay: Option<PaymentMethodAllowRedisplay>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5100,33 +6874,43 @@ pub struct PaymentMethodListParams {
 pub struct PaymentCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<PaymentExpand>,
-    /// The amount to charge, in USD cents. Required unless an `invoice` or checkout session is provided, in which case the amount defaults to the invoice total or remaining session amount.
+    /// The amount to charge, in cents. With `invoice`, it's the invoice's remaining balance and can be omitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<i64>,
     /// When to capture the payment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capture_method: Option<PaymentCreateParamsCaptureMethod>,
-    /// The customer to associate with the payment.
-    #[builder(into)]
+    /// The payment's customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub customer: OptionalNullable<String>,
+    /// What the payment is for.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The invoice the payment pays.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub invoice: OptionalNullable<String>,
+    /// Your own key-value data (/api/metadata) on the object.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+    /// The customer's authorization for future debits, recorded as a mandate (/api/mandates). Required when saving a bank account with `setup_future_usage`, and accepted only then.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub customer: Option<String>,
-    /// A description of the payment’s purpose.
-    #[builder(into)]
+    pub mandate_data: Option<PaymentCreateParamsMandateData>,
+    /// Whether the customer is absent, such as for a renewal or a delayed charge. Requires a saved payment method, and `true` requires one saved with `setup_future_usage: off_session`. Defaults to `true` for a saved payment method, unless it was saved with `on_session`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// The invoice to associate with the payment.
-    #[builder(into)]
+    pub off_session: Option<bool>,
+    /// Whether the payment is one in a series charged on a fixed schedule, such as your own subscription renewals. Charges made as needed aren't recurring. Requires `off_session: true`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub invoice: Option<String>,
-    /// A key-value store (/api-reference/metadata) that is attached to the object. Useful for storing miscellaneous structured data for your integration’s internal use.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
-    /// The payment method to charge. Can be the ID of an existing payment method or an object containing payment method details.
+    pub recurring: Option<bool>,
+    /// The payment method to charge: a saved payment method's ID, or new payment method details.
     pub payment_method: PaymentCreateParamsPaymentMethod,
-    /// A statement descriptor for the payment. **This property overrides the default descriptor**. It must begin with your business name or storefront domain. Include only latin characters, exlcuding `<`, `>`, `\`, `'`, `"`, `*`.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub statement_descriptor: Option<String>,
+    /// Overrides your default statement descriptor. It should start with your business name or domain, in printable ASCII without `<`, `>`, `\`, `'`, `"` or `*`.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub statement_descriptor: OptionalNullable<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5143,7 +6927,7 @@ pub struct PaymentListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV1Filters>,
+    pub filters: Option<PaymentListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5158,8 +6942,9 @@ pub struct PaymentGetParams {
 pub struct PaymentUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<PaymentExpand>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5167,23 +6952,29 @@ pub struct PaymentUpdateParams {
 pub struct PriceCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<PriceExpand>,
-    /// The product this price belongs to
+    /// The ID of the product the price is for.
     #[builder(into)]
     pub product: String,
     /// Whether the price can be used for new purchases.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub active: Option<bool>,
-    /// A short description of the price for internal use. Price descriptions are not shown to customers.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    /// The price in cents
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub active: OptionalNullable<bool>,
+    /// An internal name for the price.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    /// The amount in cents.
     pub amount: i64,
-    /// The price type.
+    /// `one_time` for a single purchase, or `recurring` for a subscription. Defaults to `recurring` when `recurring` is set, and `one_time` otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub r#type: Option<PriceCreateParamsType>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub r#type: Option<PriceType>,
+    /// The billing period. Required for `recurring` prices.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub recurring: OptionalNullable<PriceRecurringInput>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5218,12 +7009,13 @@ pub struct PriceUpdateParams {
     /// Whether the price can be used for new purchases.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
-    /// A short description of the price for internal use. Price descriptions are not shown to customers.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    /// An internal name for the price.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub name: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5234,18 +7026,27 @@ pub struct ProductCreateParams {
     /// The product's name.
     #[builder(into)]
     pub name: String,
-    /// An optional description of the product.
-    #[builder(into)]
+    /// The product's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The product's stock keeping unit (SKU).
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub sku: OptionalNullable<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub attributes: Option<ProductAttributes>,
     /// Whether the product can be used for new purchases.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub active: Option<bool>,
-    /// Visual media representing the product.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub images: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub active: OptionalNullable<bool>,
+    /// The IDs of `product_image` files to show for the product.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub images: OptionalNullable<Vec<String>>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5262,7 +7063,7 @@ pub struct ProductListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV6Filters>,
+    pub filters: Option<ProductListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5281,22 +7082,31 @@ pub struct ProductUpdateParams {
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    /// An optional description of the product.
-    #[builder(into)]
+    /// The product's description.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub description: OptionalNullable<String>,
+    /// The product's stock keeping unit (SKU).
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub sku: OptionalNullable<String>,
+    /// The product's attributes, replacing the existing ones.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub attributes: Option<ProductAttributes>,
     /// Whether the product can be used for new purchases.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
-    /// The ID of the default price for this product.
-    #[builder(into)]
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_price: Option<String>,
-    /// Visual media representing the product.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub images: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    /// The ID of one of the product's active prices to make its `default_price`.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_price: OptionalNullable<String>,
+    /// The IDs of `product_image` files to show for the product.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub images: OptionalNullable<Vec<String>>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5320,7 +7130,7 @@ pub struct RefundListParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filters: Option<StatisticQueryV4Filters>,
+    pub filters: Option<RefundListParamsFilters>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5328,10 +7138,10 @@ pub struct RefundListParams {
 pub struct RefundCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<RefundExpand>,
-    /// The payment to refund. Must have a status of `succeeded`.
+    /// The `succeeded` payment to refund.
     #[builder(into)]
     pub payment: String,
-    /// The amount to refund. Defaults to the full amount of the payment if omitted. Must be less than or equal to the payment’s `amount_refunded` subtracted from the payment’s `amount_received`.
+    /// The amount to refund, in cents, up to what's left to refund. Defaults to all of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<i64>,
 }
@@ -5345,19 +7155,49 @@ pub struct RequestGetParams {
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
 #[non_exhaustive]
+pub struct MandateCreateParams {
+    /// The saved bank account the customer authorized debits from.
+    #[builder(into)]
+    pub payment_method: String,
+    pub customer_acceptance: MandateCustomerAcceptanceInput,
+    /// The authorization the customer agreed to, exactly as they saw it. It should state that debits can recur, how amounts and dates are set, and how to revoke it.
+    #[builder(into)]
+    pub authorization_text: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct MandateListParams {
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ending_before: Option<String>,
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_after: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filters: Option<MandateListParamsFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
 pub struct ShippingRateCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<ShippingRateExpand>,
-    /// The display name of the shipping rate, shown to customers.
+    /// The shipping rate's name, shown to customers.
     #[builder(into)]
     pub display_name: String,
-    /// The amount to charge, in cents.
+    /// The shipping cost, in cents.
     pub amount: i64,
-    /// The estimated range for how long shipping will take.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub delivery_estimate: Option<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    /// How long delivery is estimated to take.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub delivery_estimate:
+        OptionalNullable<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, bon::Builder)]
@@ -5389,60 +7229,267 @@ pub struct ShippingRateGetParams {
 pub struct ShippingRateUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expand: Option<ShippingRateExpand>,
-    /// Whether the shipping rate can be used for new purchases.
+    /// Whether the shipping rate can be set on a subscription.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub active: Option<bool>,
-    /// The display name of the shipping rate, shown to customers.
+    /// The shipping rate's name, shown to customers.
     #[builder(into)]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    /// The estimated range for how long shipping will take.
+    /// How long delivery is estimated to take.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub delivery_estimate:
+        OptionalNullable<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionCreateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub delivery_estimate: Option<CheckoutSessionUpdateParamsShippingOptionsItemV2DeliveryEstimate>,
+    pub expand: Option<SubscriptionExpand>,
+    /// The customer to subscribe.
+    #[builder(into)]
+    pub customer: String,
+    /// The prices to bill each period, all on the same interval.
+    pub items: Vec<SubscriptionItemCreate>,
+    /// The saved payment method charged for renewals. When null, the customer's `default_payment_method` is charged. An unattached payment method is attached to the customer.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_payment_method: OptionalNullable<String>,
+    /// How each invoice is paid. Defaults to `charge_automatically`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub metadata: Option<MetadataInput>,
+    pub collection_method: Option<InvoiceCollectionMethod>,
+    /// Whether the customer is absent for the first charge. Defaults to `false`, which starts the recurring agreement renewals refer to. With `true`, the first invoice is charged like a renewal, which requires the customer's earlier agreement to be charged with this payment method.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub off_session: Option<bool>,
+    /// What happens if the first invoice's charge is declined.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment_behavior: Option<SubscriptionPaymentBehavior>,
+    /// For `send_invoice` subscriptions, the number of days the customer has to pay each invoice. Defaults to 30.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub days_until_due: OptionalNullable<i64>,
+    /// The taxes applied to each invoice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
+    /// Starts the subscription with a free trial of this many days.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_period_days: Option<i64>,
+    /// Starts the subscription with a free trial that ends at this Unix timestamp in milliseconds. Billing periods are counted from the trial end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_end_at: Option<i64>,
+    /// Cancels the subscription at this Unix timestamp in milliseconds, or with `period_end`, at the end of the first period. Unused time isn't credited.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub cancel_at: OptionalNullable<SubscriptionCreateParamsCancelAt>,
+    /// Where each period's order is shipped.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<ShippingDetailsInput>,
+    /// The shipping rate to charge each period, at its amount when the subscription is created.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_rate: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionListParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<SubscriptionExpand>,
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ending_before: Option<String>,
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starting_after: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filters: Option<SubscriptionListParamsFilters>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionUpcomingInvoiceParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<SubscriptionItemUpdate>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub apply_at: Option<SubscriptionChangeApplyAt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration_behavior: Option<SubscriptionProrationBehavior>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionGetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<SubscriptionExpand>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionUpdateParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<SubscriptionExpand>,
+    /// Items to add, change or remove.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<SubscriptionItemUpdate>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub apply_at: Option<SubscriptionChangeApplyAt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration_behavior: Option<SubscriptionProrationBehavior>,
+    /// When the change is prorated from, as a Unix timestamp in milliseconds. Defaults to now. The `proration_at` from an upcoming invoice preview made in the last 30 minutes charges what the preview showed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proration_at: Option<i64>,
+    /// What happens if the charge for a change to `items` is declined.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payment_behavior: Option<SubscriptionPaymentBehavior>,
+    /// `null` cancels the scheduled change. Changing `items` also cancels or replaces it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_change: Option<()>,
+    /// The saved payment method charged for renewals. When null, the customer's `default_payment_method` is charged.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub default_payment_method: OptionalNullable<String>,
+    /// How future invoices are paid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collection_method: Option<InvoiceCollectionMethod>,
+    /// For `send_invoice` subscriptions, the number of days the customer has to pay each invoice.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub days_until_due: OptionalNullable<i64>,
+    /// The taxes applied to each invoice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_taxes: Option<Vec<CreditNoteLineItemCreateV1TaxesItem>>,
+    /// For a trialing subscription, when the trial ends, as a Unix timestamp in milliseconds. `now` ends the trial and starts the first paid period immediately.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trial_end_at: Option<SubscriptionUpdateParamsTrialEndAt>,
+    /// Cancels the subscription at this Unix timestamp in milliseconds, or with `period_end`, at the end of the current period. Unused time isn't credited. `null` removes a scheduled cancellation.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub cancel_at: OptionalNullable<SubscriptionCreateParamsCancelAt>,
+    /// The customer's reason for canceling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancellation_details: Option<SubscriptionCancellationDetailsInput>,
+    /// Where each period's order is shipped.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_details: OptionalNullable<ShippingDetailsInput>,
+    /// The shipping rate to charge from the next renewal, at its current amount. `null` stops charging shipping.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub shipping_rate: OptionalNullable<String>,
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub metadata: OptionalNullable<MetadataInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionCancelParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<SubscriptionExpand>,
+    /// Credits the unused time on the current period with a credit note. Defaults to `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prorate: Option<bool>,
+    /// What happens to the credit `prorate` issues for the unused time. `keep` (the default) adds it to the customer's balance, and `refund` refunds what's left of it to the period's payments.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unused_credit: Option<SubscriptionCancelParamsUnusedCredit>,
+    /// Why the customer canceled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cancellation_details: Option<SubscriptionCancellationDetailsInput>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionPauseParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<SubscriptionExpand>,
+    /// When the subscription resumes on its own, as a Unix timestamp in milliseconds. Without it, the subscription stays paused until it's resumed.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub resumes_at: OptionalNullable<i64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct SubscriptionResumeParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expand: Option<SubscriptionExpand>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, bon::Builder)]
+#[non_exhaustive]
+pub struct BillingPortalSessionCreateParams {
+    /// The customer to sign in.
+    #[builder(into)]
+    pub customer: String,
+    /// The subscription the portal opens to. Defaults to `flow.subscription`.
+    #[builder(into)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subscription: Option<String>,
+    /// The page the portal links back to.
+    #[builder(default, into)]
+    #[serde(default, skip_serializing_if = "OptionalNullable::is_omitted")]
+    pub return_url: OptionalNullable<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flow: Option<BillingPortalSessionFlowInput>,
 }
 
 // --- Resources ---
 #[derive(Debug, Clone)]
-pub struct CheckoutAddressResource {
+pub struct CheckoutSessionDiscountCodeResource {
     pub(crate) client: crate::Client,
 }
 
-impl CheckoutAddressResource {
+impl CheckoutSessionDiscountCodeResource {
     pub(crate) fn new(client: crate::Client) -> Self {
         Self { client }
     }
 
-    /// Autocomplete address search for a checkout session
-    pub async fn autocomplete(
+    /// Apply a discount code to an open checkout session.
+    pub async fn apply(
         &self,
-        params: CheckoutAddressAutocompleteParams,
-    ) -> crate::Result<Vec<AddressAutocompleteSuggestion>> {
+        id: impl Into<String>,
+        params: CheckoutSessionDiscountCodeApplyParams,
+    ) -> crate::Result<CheckoutSession> {
         let __req = crate::transport::RequestSpec {
-            method: "GET",
-            path: "/v1/checkout/address/autocomplete",
-            path_params: &[],
+            method: "POST",
+            path: "/v1/checkout_sessions/{id}/discount_code",
+            path_params: &[("id", id.into())],
             params: Some(&params),
-            query_keys: &["input", "country"],
+            query_keys: &["expand"],
             content_type: "application/json",
         };
         self.client.request_json(__req).await
     }
-}
 
-#[derive(Debug, Clone)]
-pub struct CheckoutResource {
-    pub(crate) client: crate::Client,
-}
-
-impl CheckoutResource {
-    pub(crate) fn new(client: crate::Client) -> Self {
-        Self { client }
-    }
-
-    pub fn address(&self) -> CheckoutAddressResource {
-        CheckoutAddressResource::new(self.client.clone())
+    /// Remove a discount code from an open checkout session.
+    pub async fn remove(
+        &self,
+        id: impl Into<String>,
+        discount: impl Into<String>,
+        params: CheckoutSessionDiscountCodeRemoveParams,
+    ) -> crate::Result<CheckoutSession> {
+        let __req = crate::transport::RequestSpec {
+            method: "DELETE",
+            path: "/v1/checkout_sessions/{id}/discount_code/{discount}",
+            path_params: &[("id", id.into()), ("discount", discount.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
     }
 }
 
@@ -5456,20 +7503,8 @@ impl CheckoutSessionResource {
         Self { client }
     }
 
-    /// Get the RSA-OAEP public key for a checkout session
-    pub async fn public_key(
-        &self,
-        id: impl Into<String>,
-    ) -> crate::Result<CheckoutSessionPublicKeyResponse> {
-        let __req = crate::transport::RequestSpec {
-            method: "GET",
-            path: "/v1/checkout_sessions/{id}/public_key",
-            path_params: &[("id", id.into())],
-            params: None::<&()>,
-            query_keys: &[],
-            content_type: "application/json",
-        };
-        self.client.request_json(__req).await
+    pub fn discount_code(&self) -> CheckoutSessionDiscountCodeResource {
+        CheckoutSessionDiscountCodeResource::new(self.client.clone())
     }
 
     /// Get a checkout session
@@ -5696,6 +7731,111 @@ impl CreditNoteResource {
 }
 
 #[derive(Debug, Clone)]
+pub struct CustomerBalanceTransactionResource {
+    pub(crate) client: crate::Client,
+}
+
+impl CustomerBalanceTransactionResource {
+    pub(crate) fn new(client: crate::Client) -> Self {
+        Self { client }
+    }
+
+    /// Create a customer balance transaction
+    pub async fn create(
+        &self,
+        params: CustomerBalanceTransactionCreateParams,
+    ) -> crate::Result<CustomerBalanceTransaction> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/customer_balance_transactions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// List customer balance transactions
+    pub async fn list(
+        &self,
+        params: CustomerBalanceTransactionListParams,
+    ) -> crate::Result<crate::Page<CustomerBalanceTransaction>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/customer_balance_transactions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[
+                "expand",
+                "ending_before",
+                "starting_after",
+                "limit",
+                "filters",
+            ],
+            content_type: "application/json",
+        };
+        self.client.request_page(__req).await
+    }
+
+    /// Auto-paginate `list`: follows the cursor across all pages.
+    pub fn list_paginate(
+        &self,
+        params: CustomerBalanceTransactionListParams,
+    ) -> crate::Result<crate::Paginator<CustomerBalanceTransaction>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/customer_balance_transactions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[
+                "expand",
+                "ending_before",
+                "starting_after",
+                "limit",
+                "filters",
+            ],
+            content_type: "application/json",
+        };
+        self.client.paginator(__req)
+    }
+
+    /// Get a customer balance transaction
+    pub async fn get(
+        &self,
+        id: impl Into<String>,
+        params: CustomerBalanceTransactionGetParams,
+    ) -> crate::Result<CustomerBalanceTransaction> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/customer_balance_transactions/{id}",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Update a customer balance transaction
+    pub async fn update(
+        &self,
+        id: impl Into<String>,
+        params: CustomerBalanceTransactionUpdateParams,
+    ) -> crate::Result<CustomerBalanceTransaction> {
+        let __req = crate::transport::RequestSpec {
+            method: "PATCH",
+            path: "/v1/customer_balance_transactions/{id}",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct CustomerResource {
     pub(crate) client: crate::Client,
 }
@@ -5788,6 +7928,78 @@ impl CustomerResource {
             content_type: "application/json",
         };
         self.client.request_json(__req).await
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct AppliedDiscountResource {
+    pub(crate) client: crate::Client,
+}
+
+impl AppliedDiscountResource {
+    pub(crate) fn new(client: crate::Client) -> Self {
+        Self { client }
+    }
+
+    /// Get an applied discount
+    pub async fn get(
+        &self,
+        id: impl Into<String>,
+        params: AppliedDiscountGetParams,
+    ) -> crate::Result<AppliedDiscount> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/applied_discounts/{id}",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// List applied discounts
+    pub async fn list(
+        &self,
+        params: AppliedDiscountListParams,
+    ) -> crate::Result<crate::Page<AppliedDiscount>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/applied_discounts",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[
+                "expand",
+                "ending_before",
+                "starting_after",
+                "limit",
+                "filters",
+            ],
+            content_type: "application/json",
+        };
+        self.client.request_page(__req).await
+    }
+
+    /// Auto-paginate `list`: follows the cursor across all pages.
+    pub fn list_paginate(
+        &self,
+        params: AppliedDiscountListParams,
+    ) -> crate::Result<crate::Paginator<AppliedDiscount>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/applied_discounts",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[
+                "expand",
+                "ending_before",
+                "starting_after",
+                "limit",
+                "filters",
+            ],
+            content_type: "application/json",
+        };
+        self.client.paginator(__req)
     }
 }
 
@@ -5885,7 +8097,7 @@ impl DiscountResource {
         self.client.request_json(__req).await
     }
 
-    /// Update a discount
+    /// Update a discount's `name`, `active` or `metadata`
     pub async fn update(
         &self,
         id: impl Into<String>,
@@ -5999,7 +8211,7 @@ impl EventResource {
         Self { client }
     }
 
-    /// Get a event
+    /// Get an event
     pub async fn get(&self, id: impl Into<String>, params: EventGetParams) -> crate::Result<Event> {
         let __req = crate::transport::RequestSpec {
             method: "GET",
@@ -6931,6 +9143,85 @@ impl RequestResource {
 }
 
 #[derive(Debug, Clone)]
+pub struct MandateResource {
+    pub(crate) client: crate::Client,
+}
+
+impl MandateResource {
+    pub(crate) fn new(client: crate::Client) -> Self {
+        Self { client }
+    }
+
+    /// Create a mandate
+    pub async fn create(&self, params: MandateCreateParams) -> crate::Result<Mandate> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/mandates",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// List all mandates
+    pub async fn list(&self, params: MandateListParams) -> crate::Result<crate::Page<Mandate>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/mandates",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &["ending_before", "starting_after", "limit", "filters"],
+            content_type: "application/json",
+        };
+        self.client.request_page(__req).await
+    }
+
+    /// Auto-paginate `list`: follows the cursor across all pages.
+    pub fn list_paginate(
+        &self,
+        params: MandateListParams,
+    ) -> crate::Result<crate::Paginator<Mandate>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/mandates",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &["ending_before", "starting_after", "limit", "filters"],
+            content_type: "application/json",
+        };
+        self.client.paginator(__req)
+    }
+
+    /// Get a mandate
+    pub async fn get(&self, id: impl Into<String>) -> crate::Result<Mandate> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/mandates/{id}",
+            path_params: &[("id", id.into())],
+            params: None::<&()>,
+            query_keys: &[],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Revoke a mandate
+    pub async fn revoke(&self, id: impl Into<String>) -> crate::Result<Mandate> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/mandates/{id}/revoke",
+            path_params: &[("id", id.into())],
+            params: None::<&()>,
+            query_keys: &[],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct ShippingRateResource {
     pub(crate) client: crate::Client,
 }
@@ -7032,11 +9323,219 @@ impl ShippingRateResource {
     }
 }
 
-impl crate::Client {
-    /// Access the `checkout` resource.
-    pub fn checkout(&self) -> CheckoutResource {
-        CheckoutResource::new(self.clone())
+#[derive(Debug, Clone)]
+pub struct SubscriptionResource {
+    pub(crate) client: crate::Client,
+}
+
+impl SubscriptionResource {
+    pub(crate) fn new(client: crate::Client) -> Self {
+        Self { client }
     }
+
+    /// Create a subscription
+    pub async fn create(&self, params: SubscriptionCreateParams) -> crate::Result<Subscription> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/subscriptions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// List all subscriptions
+    pub async fn list(
+        &self,
+        params: SubscriptionListParams,
+    ) -> crate::Result<crate::Page<Subscription>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/subscriptions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[
+                "expand",
+                "ending_before",
+                "starting_after",
+                "limit",
+                "filters",
+            ],
+            content_type: "application/json",
+        };
+        self.client.request_page(__req).await
+    }
+
+    /// Auto-paginate `list`: follows the cursor across all pages.
+    pub fn list_paginate(
+        &self,
+        params: SubscriptionListParams,
+    ) -> crate::Result<crate::Paginator<Subscription>> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/subscriptions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[
+                "expand",
+                "ending_before",
+                "starting_after",
+                "limit",
+                "filters",
+            ],
+            content_type: "application/json",
+        };
+        self.client.paginator(__req)
+    }
+
+    /// Preview the invoice a subscription's next renewal will create
+    pub async fn upcoming_invoice(
+        &self,
+        id: impl Into<String>,
+        params: SubscriptionUpcomingInvoiceParams,
+    ) -> crate::Result<UpcomingInvoice> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/subscriptions/{id}/upcoming_invoice",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["items", "apply_at", "proration_behavior", "proration_at"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Get a subscription
+    pub async fn get(
+        &self,
+        id: impl Into<String>,
+        params: SubscriptionGetParams,
+    ) -> crate::Result<Subscription> {
+        let __req = crate::transport::RequestSpec {
+            method: "GET",
+            path: "/v1/subscriptions/{id}",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Update a subscription
+    pub async fn update(
+        &self,
+        id: impl Into<String>,
+        params: SubscriptionUpdateParams,
+    ) -> crate::Result<Subscription> {
+        let __req = crate::transport::RequestSpec {
+            method: "PATCH",
+            path: "/v1/subscriptions/{id}",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Cancel a subscription
+    pub async fn cancel(
+        &self,
+        id: impl Into<String>,
+        params: SubscriptionCancelParams,
+    ) -> crate::Result<Subscription> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/subscriptions/{id}/cancel",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Pause a subscription
+    pub async fn pause(
+        &self,
+        id: impl Into<String>,
+        params: SubscriptionPauseParams,
+    ) -> crate::Result<Subscription> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/subscriptions/{id}/pause",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+
+    /// Resume a paused subscription
+    pub async fn resume(
+        &self,
+        id: impl Into<String>,
+        params: SubscriptionResumeParams,
+    ) -> crate::Result<Subscription> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/subscriptions/{id}/resume",
+            path_params: &[("id", id.into())],
+            params: Some(&params),
+            query_keys: &["expand"],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct BillingPortalSessionResource {
+    pub(crate) client: crate::Client,
+}
+
+impl BillingPortalSessionResource {
+    pub(crate) fn new(client: crate::Client) -> Self {
+        Self { client }
+    }
+
+    /// Create a billing portal session
+    pub async fn create(
+        &self,
+        params: BillingPortalSessionCreateParams,
+    ) -> crate::Result<BillingPortalSession> {
+        let __req = crate::transport::RequestSpec {
+            method: "POST",
+            path: "/v1/billing_portal/sessions",
+            path_params: &[],
+            params: Some(&params),
+            query_keys: &[],
+            content_type: "application/json",
+        };
+        self.client.request_json(__req).await
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct BillingPortalResource {
+    pub(crate) client: crate::Client,
+}
+
+impl BillingPortalResource {
+    pub(crate) fn new(client: crate::Client) -> Self {
+        Self { client }
+    }
+
+    pub fn sessions(&self) -> BillingPortalSessionResource {
+        BillingPortalSessionResource::new(self.client.clone())
+    }
+}
+
+impl crate::Client {
     /// Access the `checkout_sessions` resource.
     pub fn checkout_sessions(&self) -> CheckoutSessionResource {
         CheckoutSessionResource::new(self.clone())
@@ -7045,9 +9544,17 @@ impl crate::Client {
     pub fn credit_notes(&self) -> CreditNoteResource {
         CreditNoteResource::new(self.clone())
     }
+    /// Access the `customer_balance_transactions` resource.
+    pub fn customer_balance_transactions(&self) -> CustomerBalanceTransactionResource {
+        CustomerBalanceTransactionResource::new(self.clone())
+    }
     /// Access the `customers` resource.
     pub fn customers(&self) -> CustomerResource {
         CustomerResource::new(self.clone())
+    }
+    /// Access the `appliedDiscounts` resource.
+    pub fn applied_discounts(&self) -> AppliedDiscountResource {
+        AppliedDiscountResource::new(self.clone())
     }
     /// Access the `discounts` resource.
     pub fn discounts(&self) -> DiscountResource {
@@ -7093,8 +9600,20 @@ impl crate::Client {
     pub fn requests(&self) -> RequestResource {
         RequestResource::new(self.clone())
     }
+    /// Access the `mandates` resource.
+    pub fn mandates(&self) -> MandateResource {
+        MandateResource::new(self.clone())
+    }
     /// Access the `shipping_rates` resource.
     pub fn shipping_rates(&self) -> ShippingRateResource {
         ShippingRateResource::new(self.clone())
+    }
+    /// Access the `subscriptions` resource.
+    pub fn subscriptions(&self) -> SubscriptionResource {
+        SubscriptionResource::new(self.clone())
+    }
+    /// Access the `billing_portal` resource.
+    pub fn billing_portal(&self) -> BillingPortalResource {
+        BillingPortalResource::new(self.clone())
     }
 }

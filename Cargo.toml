@@ -1,6 +1,6 @@
 [package]
 name = "biaspay"
-version = "0.0.2"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Rust server SDK for the Bias payments API"
@@ -34,12 +34,13 @@ bytes = "1"
 bon = "3"
 uuid = { version = "1", features = ["v4"] }
 futures = "0.3"
+httpdate = "1"
 async-stream = "0.3"
 tokio = { version = "1", features = ["time"] }
 time = { version = "0.3", features = ["serde-well-known"], optional = true }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
 wiremock = "0.6"
 insta = { version = "1", features = ["json", "redactions"] }
 

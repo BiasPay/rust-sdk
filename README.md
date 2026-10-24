@@ -1,6 +1,6 @@
 # Bias Rust SDK
 
-The official Rust server SDK for the [Bias API](https://biaspay.com/docs/api-reference).
+The official Rust server SDK for the [Bias API](https://biaspay.com/docs/api).
 
 ## Installation
 

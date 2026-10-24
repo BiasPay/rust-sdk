@@ -21,9 +21,11 @@ pub struct RequestSpec<'a, P: Serialize> {
 }
 
 /// Outcome of a single HTTP attempt.
-struct RawResponse {
+pub(crate) struct RawResponse {
     status: u16,
     request_id: Option<String>,
+    /// The server replayed the stored outcome for this idempotency key.
+    idempotency_replay: bool,
     bytes: bytes::Bytes,
 }
 
@@ -78,8 +80,9 @@ fn render_query(query: &serde_json::Map<String, serde_json::Value>) -> Vec<(Stri
     out
 }
 
-fn should_retry_status(status: u16) -> bool {
-    status == 429 || status >= 500
+fn should_retry(raw: &RawResponse) -> bool {
+    // A replayed response is the stored outcome for this idempotency key; retrying returns it again.
+    !raw.idempotency_replay && (raw.status == 429 || raw.status >= 500)
 }
 
 fn backoff_delay(attempt: usize) -> Duration {
@@ -90,7 +93,7 @@ fn backoff_delay(attempt: usize) -> Duration {
 
 impl Client {
     /// Run one HTTP attempt against a prepared URL/query/body.
-    async fn send_once(
+    pub(crate) async fn send_once(
         &self,
         method: &str,
         url: &str,
@@ -121,10 +124,15 @@ impl Client {
         let resp = req.send().await?;
         let status = resp.status().as_u16();
         let request_id = request_id_from(resp.headers());
+        let idempotency_replay = resp
+            .headers()
+            .get("idempotency-replay")
+            .is_some_and(|v| v == "true");
         let bytes = resp.bytes().await?;
         Ok(RawResponse {
             status,
             request_id,
+            idempotency_replay,
             bytes,
         })
     }
@@ -157,7 +165,7 @@ impl Client {
                 .await;
 
             match result {
-                Ok(raw) if should_retry_status(raw.status) && attempt < max => {
+                Ok(raw) if should_retry(&raw) && attempt < max => {
                     attempt += 1;
                     tokio::time::sleep(backoff_delay(attempt)).await;
                 }
@@ -175,7 +183,7 @@ impl Client {
     }
 
     /// Turn a raw response into either the parsed JSON value or an [`Error`].
-    fn read_value(&self, raw: RawResponse) -> Result<serde_json::Value, Error> {
+    pub(crate) fn read_value(&self, raw: RawResponse) -> Result<serde_json::Value, Error> {
         let success = (200..300).contains(&raw.status);
         if raw.bytes.is_empty() {
             return if success {
@@ -251,9 +259,8 @@ impl Client {
     ///
     /// The server keeps the response open and writes newline-delimited JSON, one
     /// object per line, interspersed with whitespace-only heartbeat writes to
-    /// keep the connection alive. This reads the body incrementally — buffering
-    /// across chunk boundaries — and skips blank lines. It does not retry: a
-    /// dropped connection ends the stream rather than replaying events.
+    /// keep the connection alive. A dropped connection is reopened, and the
+    /// items created while it was down are listed and yielded first.
     pub(crate) fn request_stream<'a, T: DeserializeOwned + 'static, P: Serialize>(
         &self,
         spec: RequestSpec<'a, P>,
@@ -270,55 +277,7 @@ impl Client {
         query.retain(|(k, _)| k != "stream");
         query.push(("stream".to_owned(), "true".to_owned()));
 
-        Ok(self.clone().stream_lines(url, query))
-    }
-
-    /// Drive a long-lived newline-delimited JSON response, yielding one `T` per
-    /// non-blank line. Owns its inputs so the stream is `'static`.
-    fn stream_lines<T: DeserializeOwned + 'static>(
-        self,
-        url: String,
-        query: Vec<(String, String)>,
-    ) -> impl futures::Stream<Item = Result<T, Error>> + 'static {
-        use futures::StreamExt;
-
-        async_stream::try_stream! {
-            let resp = self
-                .inner
-                .http
-                .get(&url)
-                .bearer_auth(&self.inner.api_key)
-                .header("api-version", &self.inner.api_version)
-                .query(&query)
-                .send()
-                .await?;
-
-            let status = resp.status().as_u16();
-            if !(200..300).contains(&status) {
-                let request_id = request_id_from(resp.headers());
-                let bytes = resp.bytes().await?;
-                let value = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
-                Err(Error::Api(Box::new(api_error_from_response(
-                    status, request_id, &value,
-                ))))?;
-                return;
-            }
-
-            let mut body = resp.bytes_stream();
-            let mut buf: Vec<u8> = Vec::new();
-            while let Some(chunk) = body.next().await {
-                buf.extend_from_slice(&chunk?);
-                // Drain every complete line; keep any trailing partial line buffered.
-                while let Some(nl) = buf.iter().position(|&b| b == b'\n') {
-                    let line: Vec<u8> = buf.drain(..=nl).collect();
-                    let text = std::str::from_utf8(&line).unwrap_or("").trim();
-                    if text.is_empty() {
-                        continue; // heartbeat / blank line
-                    }
-                    yield serde_json::from_str::<T>(text)?;
-                }
-            }
-        }
+        Ok(self.clone().reconnecting_stream(url, query))
     }
 
     /// Build a [`crate::Paginator`] for a list endpoint from its params.

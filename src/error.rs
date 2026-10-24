@@ -44,8 +44,10 @@ pub struct ApiError {
     pub kind: ApiErrorKind,
     /// A machine-readable code (e.g. `resource_missing`), when present.
     pub code: Option<String>,
-    /// A human-readable message describing the error.
+    /// A message describing the error, written for developers.
     pub message: String,
+    /// A message written for the customer, safe to show them as is, when the API wrote one.
+    pub customer_message: Option<String>,
     /// The request parameter that caused the error, when applicable.
     pub param: Option<String>,
     /// Whether the error occurred in live mode.
@@ -112,6 +114,7 @@ pub(crate) fn api_error_from_response(
     let type_ = get_str("type");
     let code = get_str("code");
     let message = get_str("message").unwrap_or_else(|| format!("HTTP {status}"));
+    let customer_message = get_str("customer_message");
     let param = get_str("param");
     let live = error.and_then(|e| e.get("live")).and_then(|v| v.as_bool());
 
@@ -121,6 +124,7 @@ pub(crate) fn api_error_from_response(
         kind,
         code,
         message,
+        customer_message,
         param,
         live,
         status,
